@@ -1,35 +1,63 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { login, type LoginState } from "./actions";
 
 const initialState: LoginState = { message: "" };
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(login, initialState);
+  const [visible, setVisible] = useState(false); // показывать ли пароль буквами
+  const [capsLock, setCapsLock] = useState(false);
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
-      <label htmlFor="password" className="text-sm font-medium text-zinc-700">
+      <label htmlFor="password" className="text-sm font-medium text-ink">
         Пароль
       </label>
       <input
         id="password"
         name="password"
-        type="password"
+        type={visible ? "text" : "password"}
         required
         autoFocus
         autoComplete="current-password"
-        className="rounded-lg border border-zinc-300 bg-white px-3 py-2 outline-none focus:border-sky-600"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        // Браузер сам сообщает, включён ли Caps Lock
+        onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
+        className="field"
       />
+
+      <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
+        <input
+          type="checkbox"
+          checked={visible}
+          onChange={(e) => setVisible(e.target.checked)}
+          className="h-4 w-4 accent-(--accent)"
+        />
+        Показать пароль
+      </label>
+
+      {capsLock && (
+        <p className="note border-warn-line bg-warn-bg text-warn-ink">
+          Включён Caps Lock: буквы вводятся заглавными.
+        </p>
+      )}
+
       <button
         disabled={pending}
-        className="rounded-lg bg-sky-700 px-3 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-60"
+        className="btn"
       >
         {pending ? "Проверяю…" : "Войти"}
       </button>
-      <p aria-live="polite" className="min-h-5 text-sm text-red-600">
+      <p aria-live="polite" className="min-h-5 text-sm text-danger">
         {state.message}
+      </p>
+      <p className="text-xs text-muted">
+        Важны заглавные буквы, раскладка (русская или английская) и знаки
+        «-» и «_».
       </p>
     </form>
   );

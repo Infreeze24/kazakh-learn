@@ -6,9 +6,18 @@ let client: SupabaseClient | null = null;
 
 /** Возвращает клиент базы или null, если ключи ещё не вписаны в .env.local. */
 export function getSupabase(): SupabaseClient | null {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
-  if (!url || !key) return null;
+  const rawUrl = process.env.SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_SECRET_KEY?.trim();
+  if (!rawUrl || !key) return null;
+
+  // Нужен только адрес проекта. Если скопирован адрес с хвостом
+  // (например, .../rest/v1/), хвост отбрасываем.
+  let url: string;
+  try {
+    url = new URL(rawUrl).origin;
+  } catch {
+    return null;
+  }
 
   if (!client) {
     client = createClient(url, key, {
@@ -26,9 +35,9 @@ export async function checkDatabase(): Promise<DbStatus> {
   if (!supabase) return "no-keys";
 
   try {
-    const { error } = await supabase
-      .from("texts")
-      .select("id", { count: "exact", head: true });
+    // Обычный запрос одной строки: в отличие от запроса «только заголовки»,
+    // он возвращает текст ошибки, если адрес или ключ неверные.
+    const { error } = await supabase.from("texts").select("id").limit(1);
     if (!error) return "ok";
     // PGRST205 / 42P01 — таблица не найдена
     if (error.code === "PGRST205" || error.code === "42P01") return "no-tables";

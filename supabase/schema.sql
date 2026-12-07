@@ -42,3 +42,15 @@ create index if not exists answers_answered_at_idx on answers (answered_at);
 alter table texts   enable row level security;
 alter table words   enable row level security;
 alter table answers enable row level security;
+
+-- Доступ к таблицам только для сервера (роль service_role — это наш секретный ключ).
+-- В новых проектах Supabase таблицы из SQL Editor по умолчанию закрыты для всех.
+-- Ролям anon и authenticated доступ НЕ даём: сайт личный.
+grant select, insert, update, delete on texts, words, answers to service_role;
+
+-- ───── Дополнение от 2026-12-07: корень слова и пример ─────
+-- Выполнить один раз в SQL Editor. Повторный запуск безопасен.
+alter table words add column if not exists root text;                -- корень: «оқу»
+alter table words add column if not exists root_translations text[]; -- переводы корня
+alter table words add column if not exists example text;             -- пример на казахском
+alter table words add column if not exists example_translation text; -- перевод примера

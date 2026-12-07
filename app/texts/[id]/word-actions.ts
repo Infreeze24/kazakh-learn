@@ -1,0 +1,74 @@
+"use server";
+
+import { GeminiError, lookupWord } from "@/lib/gemini";
+import { requireSession } from "@/lib/session";
+import { WordError, createWord, deleteWord } from "@/lib/words";
+import type { NewWord, SavedWord, WordInfo } from "@/lib/word-types";
+
+type Result<T> = ({ ok: true } & T) | { ok: false; message: string };
+
+const text = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max);
+const textList = (value: unknown) =>
+  (Array.isArray(value) ? value : [])
+    .map((v) => text(v, 60).toLowerCase())
+    .filter(Boolean)
+    .slice(0, 5);
+
+/** Спрашивает у Gemini начальную форму, корень, переводы и пример. */
+export async function lookupWordAction(
+  word: string,
+  sentence: string,
+): Promise<Result<{ info: WordInfo }>> {
+  await requireSession();
+  const w = text(word, 60);
+  if (!w) return { ok: false, message: "Пустое слово." };
+  try {
+    return { ok: true, info: await lookupWord(w, text(sentence, 600)) };
+  } catch (err) {
+    if (err instanceof GeminiError) return { ok: false, message: err.message };
+    console.error("lookupWord failed", err);
+    return { ok: false, message: "Не получилось перевести слово." };
+  }
+}
+
+/** Сохраняет слово в словарь (после того как пользователь проверил перевод). */
+export async function saveWordAction(input: NewWord): Promise<Result<{ word: SavedWord }>> {
+  await requireSession();
+  const lemma = text(input.lemma, 60).toLowerCase();
+  const translations = textList(input.translations);
+  if (!lemma) return { ok: false, message: "Впиши начальную форму слова." };
+  if (translations.length === 0) {
+    return { ok: false, message: "Нужен хотя бы один перевод." };
+  }
+  try {
+    const word = await createWord({
+      textId: text(input.textId, 40),
+      word: text(input.word, 60),
+      lemma,
+      root: text(input.root, 60).toLowerCase() || lemma,
+      translations,
+      rootTranslations: textList(input.rootTranslations),
+      example: text(input.example, 300),
+      exampleTranslation: text(input.exampleTranslation, 300),
+      context: text(input.context, 600),
+    });
+    return { ok: true, word };
+  } catch (err) {
+    if (err instanceof WordError) return { ok: false, message: err.message };
+    console.error("saveWord failed", err);
+    return { ok: false, message: "Не получилось сохранить слово." };
+  }
+}
+
+export async function removeWordAction(id: string): Promise<Result<object>> {
+  await requireSession();
+  try {
+    await deleteWord(text(id, 40));
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      message: err instanceof WordError ? err.message : "Не получилось удалить слово.",
+    };
+  }
+}

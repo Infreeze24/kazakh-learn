@@ -1,11 +1,12 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { checkDatabase, type DbStatus } from "@/lib/supabase";
-import { logout } from "./login/actions";
 
-const sections = [
+const sections: { title: string; text: string; href?: string }[] = [
   {
     title: "Мои тексты",
+    href: "/texts",
     text: "Вставь казахский текст и отметь слова, которые не понимаешь.",
   },
   {
@@ -34,8 +35,6 @@ const dbMessages: Record<DbStatus, { text: string; ok: boolean }> = {
   },
 };
 
-const statusBox = "rounded-lg border px-3 py-2 text-sm";
-
 // Статус базы проверяем при каждом открытии страницы, а не один раз при сборке.
 // connection() говорит Next.js: «дождись настоящего запроса».
 async function DatabaseStatus() {
@@ -44,10 +43,10 @@ async function DatabaseStatus() {
 
   return (
     <p
-      className={`${statusBox} ${
+      className={`note self-start ${
         db.ok
-          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-          : "border-amber-200 bg-amber-50 text-amber-900"
+          ? "border-ok-line bg-ok-bg text-ok-ink"
+          : "border-warn-line bg-warn-bg text-warn-ink"
       }`}
     >
       {db.text}
@@ -57,20 +56,15 @@ async function DatabaseStatus() {
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 py-12">
-      <header className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-sky-700">kazakh-learn</p>
-          <form action={logout}>
-            <button className="text-sm text-zinc-500 hover:text-zinc-900">
-              Выйти
-            </button>
-          </form>
-        </div>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">
-          Қош келдің! Учим казахские слова из твоих текстов
+    <main className="flex flex-col gap-8">
+      <header className="flex flex-col gap-3">
+        <p className="-rotate-2 self-start font-hand text-3xl leading-none text-accent" lang="kk">
+          Қош келдің!
+        </p>
+        <h1 className="font-display text-3xl font-bold leading-tight text-ink sm:text-4xl">
+          Учим казахские слова из <span className="hl">твоих текстов</span>
         </h1>
-        <p className="text-zinc-600">
+        <p className="text-muted">
           Читай, отмечай непонятные слова и повторяй их каждый день.
         </p>
       </header>
@@ -78,7 +72,7 @@ export default function Home() {
       {/* Suspense показывает заглушку, пока база отвечает */}
       <Suspense
         fallback={
-          <p className={`${statusBox} border-zinc-200 bg-white text-zinc-500`}>
+          <p className="note self-start border-line text-muted">
             Проверяю базу данных…
           </p>
         }
@@ -86,17 +80,34 @@ export default function Home() {
         <DatabaseStatus />
       </Suspense>
 
-      <ul className="grid gap-4 sm:grid-cols-3">
-        {sections.map((s) => (
-          <li
-            key={s.title}
-            className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4"
-          >
-            <h2 className="font-semibold text-zinc-900">{s.title}</h2>
-            <p className="text-sm text-zinc-600">{s.text}</p>
-            <span className="mt-auto text-xs text-zinc-400">скоро</span>
-          </li>
-        ))}
+      <ul className="stagger grid gap-7 pt-2 sm:grid-cols-3 sm:gap-5">
+        {sections.map((s, i) => {
+          const inner = (
+            <>
+              <span className="font-hand text-3xl leading-none text-accent">
+                {i + 1}.
+              </span>
+              <h2 className="font-display text-xl font-bold text-ink">
+                <span className="marker">{s.title}</span>
+              </h2>
+              <p className="text-sm text-muted">{s.text}</p>
+              <span className={`mt-auto pt-2 ${s.href ? "text-sm font-semibold text-accent" : "font-hand text-xl leading-none text-muted"}`}>
+                {s.href ? "открыть →" : "скоро"}
+              </span>
+            </>
+          );
+          return (
+            <li key={s.title}>
+              {s.href ? (
+                <Link href={s.href} className="card">
+                  {inner}
+                </Link>
+              ) : (
+                <div className="card">{inner}</div>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </main>
   );

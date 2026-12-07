@@ -1,10 +1,24 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Caveat, Inter, Lora } from "next/font/google";
+import { Background } from "@/components/background";
+import { SiteNav } from "@/components/site-nav";
+import { SoundLayer } from "@/components/sound-layer";
+import { SETTINGS_INIT_SCRIPT } from "@/lib/settings-options";
 import "./globals.css";
 
-// Inter с кириллицей: нужны буквы ә ғ қ ң ө ұ ү һ і
+// Все три шрифта с расширенной кириллицей: нужны буквы ә ғ қ ң ө ұ ү һ і.
+// Next.js требует писать настройки шрифта прямо здесь, без общей переменной.
 const inter = Inter({
-  variable: "--font-inter",
+  variable: "--font-inter", // основной текст
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
+});
+const lora = Lora({
+  variable: "--font-lora", // заголовки и текст для чтения
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
+});
+const caveat = Caveat({
+  variable: "--font-caveat", // пометки «от руки»
   subsets: ["latin", "cyrillic", "cyrillic-ext"],
 });
 
@@ -15,9 +29,32 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ru" className={`${inter.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-zinc-50 font-sans">
-        {children}
+    // Атрибуты data-* — настройки оформления. Скрипт ниже подставляет сохранённые
+    // до показа страницы, поэтому suppressHydrationWarning: это ожидаемо.
+    <html
+      lang="ru"
+      data-theme="light"
+      data-tone="normal"
+      data-bg="grid"
+      data-sound="flute"
+      data-motion="on"
+      suppressHydrationWarning
+      className={`${inter.variable} ${lora.variable} ${caveat.variable} h-full antialiased`}
+    >
+      <body className="min-h-full font-sans">
+        <script dangerouslySetInnerHTML={{ __html: SETTINGS_INIT_SCRIPT }} />
+        <Background />
+        <SoundLayer />
+        <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-3 pb-10 pt-6 sm:px-6">
+          {/* Suspense: вкладкам нужен адрес страницы, он известен только при запросе */}
+          <Suspense fallback={<div className="h-[5.6rem]" />}>
+            <SiteNav />
+          </Suspense>
+          <div className="sheet tone flex flex-1 flex-col">{children}</div>
+          <p className="mt-5 text-center font-hand text-lg text-muted">
+            kazakh-learn · личная тетрадь слов
+          </p>
+        </div>
       </body>
     </html>
   );
