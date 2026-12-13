@@ -18,6 +18,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Всё, кроме служебных файлов Next.js и иконки
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // Всё, кроме служебных файлов Next.js, иконки и «будильника» для базы
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/keep-alive$).*)"],
 };

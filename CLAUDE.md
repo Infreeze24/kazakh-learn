@@ -21,6 +21,7 @@
 - Грамматики и тестов на грамматику **нет** (решение пользователя).
 - Сайт личный: вход по **одному паролю** (`SITE_PASSWORD` в `.env.local`), без регистрации.
 - Данные — в **Supabase** (нужно, чтобы слова совпадали на телефоне и компьютере). Таблицы: `texts`, `words`, `answers` (история ответов в тестах), `dictionary` (общий словарик) — схема в `supabase/schema.sql`. RLS включён без правил, а доступ к таблицам выдан только роли `service_role` командой `grant` (новым таблицам её нужно выдавать явно, иначе будет `permission denied`): доступ только с сервера по `SUPABASE_SECRET_KEY` через `lib/supabase.ts`.
+- «Будильник»: Vercel раз в день (`vercel.json`, 04:00 UTC) открывает `/api/keep-alive`, чтобы Supabase не поставил базу на паузу. Адрес открыт без входа — данные в ответ не добавляй.
 - Вход: `proxy.ts` (в Next.js 16 так называется middleware) + `lib/auth.ts` + `app/login/`.
 - В `next.config.ts` включён `cacheComponents`: `export const dynamic` запрещён; данные по запросу читай в компоненте внутри `<Suspense>` (см. `DatabaseStatus` в `app/page.tsx`).
 - Бриф — `docs/brief.ru.md`, план по сессиям — `PLAN.md`. Сверяйся с планом и отмечай сделанное.
