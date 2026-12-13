@@ -15,6 +15,11 @@ const TABS = [
   { label: "Тест", href: "/test", color: "var(--t4)" },
 ];
 
+const ENTRY_TABS = [
+  { label: "Вход", href: "/login", color: "var(--t1)" },
+  { label: "Регистрация", href: "/register", color: "var(--t3)" },
+];
+
 const isCurrent = (pathname: string, href: string) =>
   href === "/" ? pathname === "/" : pathname.startsWith(href);
 
@@ -24,7 +29,7 @@ export function SiteNav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const onLogin = pathname === "/login";
+  const onLogin = pathname === "/login" || pathname === "/register";
 
   // Стрелки ← и → листают вкладки
   const router = useRouter();
@@ -66,16 +71,37 @@ export function SiteNav() {
           </svg>
           kazakh<span className="text-accent">·</span>learn
         </Link>
-        <span className="on-desk -rotate-2 font-hand text-xl leading-none text-muted" lang="kk">
-          сөздік дәптер
-        </span>
+        {onLogin ? (
+          <span className="on-desk -rotate-2 font-hand text-xl leading-none text-muted" lang="kk">
+            сөздік дәптер
+          </span>
+        ) : (
+          <Link
+            href="/account"
+            className="account-link on-desk font-hand text-xl leading-none text-muted"
+            aria-current={pathname === "/account" ? "page" : undefined}
+          >
+            аккаунт
+          </Link>
+        )}
       </div>
 
       <nav className="tabs" aria-label="Разделы">
         {onLogin ? (
-          <span className="tab tone" aria-current="page">
-            Вход
-          </span>
+          <>
+            {ENTRY_TABS.map((tab, i) => (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                className="tab tone"
+                style={tabColor(tab.color)}
+                aria-current={pathname === tab.href ? "page" : undefined}
+                data-note={i}
+              >
+                {tab.label}
+              </Link>
+            ))}
+          </>
         ) : (
           TABS.map((tab, i) =>
             tab.href ? (

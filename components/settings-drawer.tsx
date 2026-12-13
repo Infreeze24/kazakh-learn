@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { logout } from "@/app/login/actions";
+import { logOutHere } from "./log-out";
 import {
   BG_EVENT,
   MAX_BG_SIZE,
@@ -295,11 +295,13 @@ export function SettingsDrawer({
         </label>
 
         {showLogout && (
-          <form action={logout} className="mt-auto">
-            <button className="text-sm text-muted underline hover:text-ink">
-              Выйти из сайта
-            </button>
-          </form>
+          <button
+            type="button"
+            onClick={logOutHere}
+            className="mt-auto self-start text-sm text-muted underline hover:text-ink"
+          >
+            Выйти из аккаунта
+          </button>
         )}
       </aside>
     </>

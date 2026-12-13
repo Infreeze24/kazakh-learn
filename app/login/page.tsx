@@ -10,7 +10,7 @@ export default function LoginPage() {
         <h1 className="font-display text-3xl font-bold text-ink">
           <span className="hl">Вход</span>
         </h1>
-        <p className="text-sm text-muted">Сайт личный. Введи свой пароль.</p>
+        <p className="text-sm text-muted">Войди, чтобы увидеть свои тексты и слова.</p>
       </header>
       <LoginForm />
     </main>

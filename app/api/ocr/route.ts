@@ -1,14 +1,13 @@
 // Серверный маршрут: получает фото от браузера и просит Gemini прочитать текст.
-import { cookies } from "next/headers";
-import { SESSION_COOKIE, isSessionValid } from "@/lib/auth";
 import { GeminiError, readTextFromImage } from "@/lib/gemini";
+import { getUser } from "@/lib/session";
 
 const MAX_IMAGE_SIZE = 4 * 1024 * 1024; // 4 МБ — больше не принимает Vercel
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 
 export async function POST(request: Request) {
-  const cookieStore = await cookies();
-  if (!isSessionValid(cookieStore.get(SESSION_COOKIE)?.value)) {
+  const user = await getUser();
+  if (!user) {
     return Response.json({ error: "Нужно войти на сайт." }, { status: 401 });
   }
 
@@ -27,7 +26,7 @@ export async function POST(request: Request) {
 
   try {
     const data = Buffer.from(await file.arrayBuffer()).toString("base64");
-    const text = await readTextFromImage(file.type, data);
+    const text = await readTextFromImage(user.geminiKey, file.type, data);
     if (!text) {
       return Response.json({ error: "На фото не нашлось текста. Попробуй снять чётче." }, { status: 422 });
     }

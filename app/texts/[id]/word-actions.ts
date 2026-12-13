@@ -2,7 +2,7 @@
 
 import { askGemini, findWord } from "@/lib/dictionary";
 import { GeminiError } from "@/lib/gemini";
-import { requireSession } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 import { WordError, createWord, deleteWord } from "@/lib/words";
 import { WiktionaryError } from "@/lib/wiktionary";
 import type { Lookup, NewWord, SavedWord } from "@/lib/word-types";
@@ -21,7 +21,7 @@ export async function lookupWordAction(
   word: string,
   sentence: string,
 ): Promise<Result<{ lookup: Lookup }>> {
-  await requireSession();
+  await requireUser();
   const w = text(word, 60);
   if (!w) return { ok: false, message: "Пустое слово." };
   try {
@@ -38,11 +38,11 @@ export async function askGeminiAction(
   word: string,
   sentence: string,
 ): Promise<Result<{ lookup: Lookup }>> {
-  await requireSession();
+  const user = await requireUser();
   const w = text(word, 60);
   if (!w) return { ok: false, message: "Пустое слово." };
   try {
-    return { ok: true, lookup: await askGemini(w, text(sentence, 600)) };
+    return { ok: true, lookup: await askGemini(user.geminiKey, w, text(sentence, 600)) };
   } catch (err) {
     if (err instanceof GeminiError) return { ok: false, message: err.message };
     console.error("askGemini failed", err);
@@ -52,7 +52,7 @@ export async function askGeminiAction(
 
 /** Сохраняет слово в словарь (после того как пользователь проверил перевод). */
 export async function saveWordAction(input: NewWord): Promise<Result<{ word: SavedWord }>> {
-  await requireSession();
+  const user = await requireUser();
   const lemma = text(input.lemma, 60).toLowerCase();
   const translations = textList(input.translations);
   if (!lemma) return { ok: false, message: "Впиши начальную форму слова." };
@@ -60,7 +60,7 @@ export async function saveWordAction(input: NewWord): Promise<Result<{ word: Sav
     return { ok: false, message: "Нужен хотя бы один перевод." };
   }
   try {
-    const word = await createWord({
+    const word = await createWord(user.id, {
       textId: text(input.textId, 40),
       word: text(input.word, 60),
       lemma,
@@ -80,9 +80,9 @@ export async function saveWordAction(input: NewWord): Promise<Result<{ word: Sav
 }
 
 export async function removeWordAction(id: string): Promise<Result<object>> {
-  await requireSession();
+  const user = await requireUser();
   try {
-    await deleteWord(text(id, 40));
+    await deleteWord(user.id, text(id, 40));
     return { ok: true };
   } catch (err) {
     return {

@@ -1,4 +1,5 @@
 // Работа с таблицей words. Только для сервера.
+// Каждый запрос обязан отбирать записи по user_id (см. lib/texts.ts).
 import { getSupabase } from "./supabase";
 import type { NewWord, SavedWord } from "./word-types";
 
@@ -33,22 +34,28 @@ function toWord(row: Row): SavedWord {
 }
 
 /** Слова, сохранённые из одного текста. */
-export async function listWordsForText(textId: string): Promise<SavedWord[]> {
+export async function listWordsForText(userId: string, textId: string): Promise<SavedWord[]> {
   if (!UUID.test(textId)) return [];
   const { data, error } = await db()
     .from("words")
     .select("*")
     .eq("text_id", textId)
+    .eq("user_id", userId)
     .order("created_at");
   if (error) throw new WordError(error.message);
   return (data as Row[]).map(toWord);
 }
 
-export async function createWord(input: NewWord): Promise<SavedWord> {
-  if (!UUID.test(input.textId)) throw new WordError("Текст не найден.");
+export async function createWord(userId: string, input: NewWord): Promise<SavedWord> {
+  // Слово можно сохранить только к своему тексту
+  const { data: text } = UUID.test(input.textId)
+    ? await db().from("texts").select("id").eq("id", input.textId).eq("user_id", userId).maybeSingle()
+    : { data: null };
+  if (!text) throw new WordError("Текст не найден.");
   const { data, error } = await db()
     .from("words")
     .insert({
+      user_id: userId,
       text_id: input.textId,
       word: input.word,
       lemma: input.lemma,
@@ -79,20 +86,21 @@ export async function createWord(input: NewWord): Promise<SavedWord> {
   return toWord(data as Row);
 }
 
-export async function deleteWord(id: string): Promise<void> {
+export async function deleteWord(userId: string, id: string): Promise<void> {
   if (!UUID.test(id)) return;
-  const { error } = await db().from("words").delete().eq("id", id);
+  const { error } = await db().from("words").delete().eq("id", id).eq("user_id", userId);
   if (error) throw new WordError("Не получилось удалить слово.");
 }
 
 /** Слова одного текста — для раздела «Мои слова». */
 export type WordGroup = { textId: string; title: string; words: SavedWord[] };
 
-/** Все слова, собранные по текстам (тексты — от новых к старым). */
-export async function listWordGroups(): Promise<WordGroup[]> {
+/** Все слова пользователя, собранные по текстам (тексты — от новых к старым). */
+export async function listWordGroups(userId: string): Promise<WordGroup[]> {
   const { data, error } = await db()
     .from("words")
     .select("*, texts(title, created_at)")
+    .eq("user_id", userId)
     .order("created_at");
   if (error) throw new WordError(error.message);
 
@@ -124,7 +132,7 @@ export type WordPatch = {
 };
 
 /** Правка перевода и корня уже сохранённого слова. */
-export async function updateWord(id: string, patch: WordPatch): Promise<SavedWord> {
+export async function updateWord(userId: string, id: string, patch: WordPatch): Promise<SavedWord> {
   if (!UUID.test(id)) throw new WordError("Слово не найдено.");
   const { data, error } = await db()
     .from("words")
@@ -134,6 +142,7 @@ export async function updateWord(id: string, patch: WordPatch): Promise<SavedWor
       root_translations: patch.rootTranslations,
     })
     .eq("id", id)
+    .eq("user_id", userId)
     .select("*")
     .single();
   if (error) {

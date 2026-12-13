@@ -353,6 +353,30 @@ a.card:active {
   transition-duration: 0.06s;
 }
 
+/* Ссылка «аккаунт» в шапке: при наведении покачивается, снизу проводится черта */
+.account-link {
+  display: inline-block;
+  padding-bottom: 4px;
+  background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat;
+  transform: rotate(-2deg);
+  transition:
+    color 0.2s ease,
+    background-size 0.3s ease;
+}
+
+.account-link:hover,
+.account-link:focus-visible {
+  color: var(--accent);
+  background-size: 100% 2px;
+  animation: account-wiggle 0.5s ease-in-out;
+}
+
+@keyframes account-wiggle {
+  0%, 100% { transform: rotate(-2deg); }
+  30% { transform: rotate(3deg) scale(1.1); }
+  65% { transform: rotate(-5deg) scale(1.06); }
+}
+
 .btn:disabled {
   opacity: 0.6;
   pointer-events: none;
@@ -783,6 +807,7 @@ main {
 [data-motion="off"] .scene-aurora::before,
 [data-motion="off"] main,
 [data-motion="off"] .word-panel,
+[data-motion="off"] .account-link,
 [data-motion="off"] .stagger > * {
   animation: none;
 }
@@ -799,6 +824,7 @@ main {
   .scene-aurora::before,
   main,
   .word-panel,
+  .account-link,
   .stagger > * {
     animation: none;
   }

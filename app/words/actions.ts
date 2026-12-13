@@ -1,6 +1,6 @@
 "use server";
 
-import { requireSession } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 import { WordError, deleteWord, updateWord } from "@/lib/words";
 import type { SavedWord } from "@/lib/word-types";
 
@@ -20,7 +20,7 @@ export async function editWordAction(
   id: string,
   input: { translations: string; root: string; rootTranslations: string },
 ): Promise<Result<{ word: SavedWord }>> {
-  await requireSession();
+  const user = await requireUser();
   const translations = split(input.translations);
   if (translations.length === 0) {
     return { ok: false, message: "Нужен хотя бы один перевод." };
@@ -28,7 +28,7 @@ export async function editWordAction(
   const root = text(input.root, 60).toLowerCase();
   if (!root) return { ok: false, message: "Впиши корень." };
   try {
-    const word = await updateWord(text(id, 40), {
+    const word = await updateWord(user.id, text(id, 40), {
       translations,
       root,
       rootTranslations: split(input.rootTranslations),
@@ -43,9 +43,9 @@ export async function editWordAction(
 }
 
 export async function deleteWordAction(id: string): Promise<Result<object>> {
-  await requireSession();
+  const user = await requireUser();
   try {
-    await deleteWord(text(id, 40));
+    await deleteWord(user.id, text(id, 40));
     return { ok: true };
   } catch (err) {
     return {

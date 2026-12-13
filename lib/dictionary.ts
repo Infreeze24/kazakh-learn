@@ -67,9 +67,13 @@ export async function findWord(word: string, sentence: string): Promise<Lookup> 
 }
 
 /** Спрашивает Gemini и запоминает ответ, чтобы второй раз не тратить лимит. */
-export async function askGemini(word: string, sentence: string): Promise<Lookup> {
+export async function askGemini(
+  apiKey: string | null,
+  word: string,
+  sentence: string,
+): Promise<Lookup> {
   const form = word.toLowerCase();
-  const [info, old] = await Promise.all([lookupWord(word, sentence), readEntry(form)]);
+  const [info, old] = await Promise.all([lookupWord(apiKey, word, sentence), readEntry(form)]);
   // Другие значения того же слова не теряем: «ат» — и «имя», и «лошадь»
   const same = old?.options.find((o) => o.lemma === info.lemma);
   const merged: WordInfo = {

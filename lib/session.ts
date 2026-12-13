@@ -1,12 +1,65 @@
-// Проверка входа внутри серверных действий (Server Actions).
-// proxy.ts уже охраняет страницы, но действия проверяем ещё раз — на всякий случай.
+// Кто сейчас на сайте. Только для сервера.
+// proxy.ts проверяет лишь подпись cookie, а здесь сверяемся с базой:
+// аккаунт мог быть удалён, а пароль — изменён.
+import { cache } from "react";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { SESSION_COOKIE, isSessionValid } from "./auth";
+import { SESSION_COOKIE, SESSION_MAX_AGE, createSession, readSession, type Session } from "./auth";
+import { decrypt } from "./secrets";
+import { getSupabase } from "./supabase";
 
-export async function requireSession(): Promise<void> {
-  const cookieStore = await cookies();
-  if (!isSessionValid(cookieStore.get(SESSION_COOKIE)?.value)) {
-    redirect("/login");
-  }
+export type User = {
+  id: string;
+  name: string;
+  isOwner: boolean;
+  hasOwnKey: boolean;
+  /** Каким ключом Gemini пользоваться. Никогда не передавай его в браузер. */
+  geminiKey: string | null;
+};
+
+/** cache: за один запрос к серверу профиль читаем из базы один раз. */
+export const getUser = cache(async (): Promise<User | null> => {
+  const cookie = (await cookies()).get(SESSION_COOKIE)?.value;
+  await io(); // дальше сверяем срок входа с часами — этого нельзя делать заранее
+  const session = readSession(cookie);
+  if (!session) return null;
+  const supabase = getSupabase();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, name, is_owner, gemini_key, session_version")
+    .eq("id", session.userId)
+    .maybeSingle();
+  if (error) throw new Error(`Профиль не загрузился: ${error.code}`);
+  if (!data || data.session_version !== session.version) return null;
+
+  const ownKey = data.gemini_key ? decrypt(data.gemini_key) : null;
+  return {
+    id: data.id,
+    name: data.name,
+    isOwner: data.is_owner,
+    hasOwnKey: ownKey !== null,
+    // Ключ из настроек сервера — только для хозяина сайта
+    geminiKey: ownKey ?? (data.is_owner ? process.env.GEMINI_API_KEY || null : null),
+  };
+});
+
+/** Пользователь или переход на страницу входа. */
+export async function requireUser(): Promise<User> {
+  return (await getUser()) ?? redirect("/login");
+}
+
+export async function startSession(session: Session): Promise<void> {
+  (await cookies()).set(SESSION_COOKIE, createSession(session), {
+    httpOnly: true, // скрипты в браузере не видят cookie
+    secure: process.env.NODE_ENV === "production", // только по HTTPS
+    sameSite: "lax",
+    maxAge: SESSION_MAX_AGE,
+    path: "/",
+  });
+}
+
+export async function endSession(): Promise<void> {
+  (await cookies()).delete(SESSION_COOKIE);
 }

@@ -1,16 +1,16 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { requireUser } from "@/lib/session";
 import { listWordGroups, type WordGroup } from "@/lib/words";
 import { Quiz } from "./quiz";
 
 // В адресе можно указать текст: /test?text=ID — тогда он уже отмечен.
 async function QuizLoader({ searchParams }: Pick<PageProps<"/test">, "searchParams">) {
-  await connection(); // слова читаем при каждом открытии страницы
+  const user = await requireUser();
   const { text } = await searchParams;
 
   let groups: WordGroup[];
   try {
-    groups = await listWordGroups();
+    groups = await listWordGroups(user.id);
   } catch {
     return (
       <p className="note border-warn-line bg-warn-bg text-warn-ink">

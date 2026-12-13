@@ -66,3 +66,53 @@ create table if not exists dictionary (
 );
 alter table dictionary enable row level security;
 grant select, insert, update, delete on dictionary to service_role;
+
+-- ───── Дополнение от 2026-12-14: аккаунты ─────
+-- Почту и пароль (в зашифрованном виде) хранит сам Supabase в auth.users,
+-- здесь — остальное. Выполнить один раз. Повторный запуск безопасен.
+create table if not exists profiles (
+  id              uuid primary key references auth.users(id) on delete cascade,
+  name            text not null,                  -- имя для входа, как его написали
+  name_key        text not null unique,           -- то же имя маленькими буквами
+  is_owner        boolean not null default false, -- хозяин сайта: его ключ Gemini — в настройках сервера
+  gemini_key      text,                           -- свой ключ Gemini, зашифрован сервером
+  session_version integer not null default 1,     -- +1 при смене пароля: старые входы перестают работать
+  created_at      timestamptz not null default now()
+);
+-- Хозяин может быть только один
+create unique index if not exists profiles_one_owner_idx on profiles (is_owner) where is_owner;
+
+-- Чьи это тексты и слова. У старых записей пусто, пока хозяин не заберёт их себе.
+alter table texts add column if not exists user_id uuid references auth.users(id) on delete cascade;
+alter table words add column if not exists user_id uuid references auth.users(id) on delete cascade;
+create index if not exists texts_user_id_idx on texts (user_id);
+create index if not exists words_user_id_idx on words (user_id);
+
+-- Счётчик попыток: мешает подбирать пароли и создавать аккаунты сотнями
+create table if not exists limits (
+  key      text primary key,
+  hits     integer not null default 1,
+  reset_at timestamptz not null
+);
+
+-- Засчитывает попытку. true — ещё можно, false — слишком часто.
+create or replace function hit_limit(p_key text, p_max integer, p_seconds integer)
+returns boolean language plpgsql security invoker set search_path = public as $$
+declare
+  total integer;
+begin
+  delete from limits where reset_at < now() and key <> p_key;
+  insert into limits (key, hits, reset_at)
+  values (p_key, 1, now() + make_interval(secs => p_seconds))
+  on conflict (key) do update set
+    hits     = case when limits.reset_at < now() then 1 else limits.hits + 1 end,
+    reset_at = case when limits.reset_at < now() then excluded.reset_at else limits.reset_at end
+  returning hits into total;
+  return total <= p_max;
+end $$;
+
+alter table profiles enable row level security;
+alter table limits   enable row level security;
+grant select, insert, update, delete on profiles, limits to service_role;
+revoke execute on function hit_limit(text, integer, integer) from public, anon, authenticated;
+grant execute on function hit_limit(text, integer, integer) to service_role;

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/session";
 import { getText } from "@/lib/texts";
 import { listWordsForText } from "@/lib/words";
 import type { SavedWord } from "@/lib/word-types";
@@ -9,10 +10,11 @@ import { TextReader } from "./text-reader";
 
 async function TextView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const user = await requireUser();
 
   let text;
   try {
-    text = await getText(id);
+    text = await getText(user.id, id);
   } catch {
     return (
       <p className="note border-warn-line bg-warn-bg text-warn-ink">
@@ -26,7 +28,7 @@ async function TextView({ params }: { params: Promise<{ id: string }> }) {
   // Слова из этого текста. Если не загрузились — текст всё равно показываем.
   let words: SavedWord[] = [];
   try {
-    words = await listWordsForText(text.id);
+    words = await listWordsForText(user.id, text.id);
   } catch {
     // пустой список
   }

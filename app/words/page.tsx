@@ -1,15 +1,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { connection } from "next/server";
+import { requireUser } from "@/lib/session";
 import { listWordGroups, type WordGroup } from "@/lib/words";
 import { WordBook } from "./word-book";
 
 async function Words() {
-  await connection(); // слова читаем при каждом открытии страницы
+  const user = await requireUser();
 
   let groups: WordGroup[];
   try {
-    groups = await listWordGroups();
+    groups = await listWordGroups(user.id);
   } catch {
     return (
       <p className="note border-warn-line bg-warn-bg text-warn-ink">

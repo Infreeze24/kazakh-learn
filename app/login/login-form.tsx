@@ -1,63 +1,49 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect } from "react";
+import Link from "next/link";
+import { openFresh } from "@/components/log-out";
+import { PasswordField } from "@/components/password-field";
 import { login, type LoginState } from "./actions";
 
-const initialState: LoginState = { message: "" };
+const initialState: LoginState = { ok: false, message: "", login: "" };
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(login, initialState);
-  const [visible, setVisible] = useState(false); // показывать ли пароль буквами
-  const [capsLock, setCapsLock] = useState(false);
 
+  // Полная перезагрузка: Next.js не покажет страницы, открытые до входа
+  useEffect(() => {
+    if (state.ok) openFresh("/");
+  }, [state.ok]);
+
+  const busy = pending || state.ok;
   return (
-    <form action={formAction} className="flex flex-col gap-3">
-      <label htmlFor="password" className="text-sm font-medium text-ink">
-        Пароль
-      </label>
-      <input
-        id="password"
-        name="password"
-        type={visible ? "text" : "password"}
-        required
-        autoFocus
-        autoComplete="current-password"
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        // Браузер сам сообщает, включён ли Caps Lock
-        onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
-        className="field"
-      />
-
-      <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
+    <form action={formAction} className="flex flex-col gap-4">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
+        Имя или почта
         <input
-          type="checkbox"
-          checked={visible}
-          onChange={(e) => setVisible(e.target.checked)}
-          className="h-4 w-4 accent-(--accent)"
+          name="login"
+          required
+          defaultValue={state.login}
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className="field font-normal"
         />
-        Показать пароль
       </label>
-
-      {capsLock && (
-        <p className="note border-warn-line bg-warn-bg text-warn-ink">
-          Включён Caps Lock: буквы вводятся заглавными.
-        </p>
-      )}
-
-      <button
-        disabled={pending}
-        className="btn"
-      >
-        {pending ? "Проверяю…" : "Войти"}
+      <PasswordField name="password" label="Пароль" autoComplete="current-password" />
+      <button disabled={busy} className="btn">
+        {busy ? "Вхожу…" : "Войти"}
       </button>
       <p aria-live="polite" className="min-h-5 text-sm text-danger">
         {state.message}
       </p>
-      <p className="text-xs text-muted">
-        Важны заглавные буквы, раскладка (русская или английская) и знаки
-        «-» и «_».
+      <p className="text-sm text-muted">
+        Нет аккаунта?{" "}
+        <Link href="/register" className="marker font-semibold text-ink">
+          Зарегистрироваться
+        </Link>
       </p>
     </form>
   );

@@ -1,7 +1,7 @@
 "use server";
 
 import { recordAnswer } from "@/lib/answers";
-import { requireSession } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 
 /** Записывает ответ в историю. Возвращает false, если не получилось. */
 export async function saveAnswerAction(
@@ -9,6 +9,6 @@ export async function saveAnswerAction(
   stage: number,
   correct: boolean,
 ): Promise<boolean> {
-  await requireSession();
-  return recordAnswer(String(wordId), Number(stage), correct === true);
+  const user = await requireUser();
+  return recordAnswer(user.id, String(wordId), Number(stage), correct === true);
 }

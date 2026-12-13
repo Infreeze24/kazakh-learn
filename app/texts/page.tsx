@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { connection } from "next/server";
+import { requireUser } from "@/lib/session";
 import { MAX_CONTENT_LENGTH, listTexts, type TextSummary } from "@/lib/texts";
 import { AddTextForm } from "./add-text-form";
 
@@ -12,11 +12,11 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", {
 });
 
 async function TextList() {
-  await connection(); // список читаем при каждом открытии страницы
+  const user = await requireUser();
 
   let texts: TextSummary[];
   try {
-    texts = await listTexts();
+    texts = await listTexts(user.id);
   } catch {
     return (
       <p className="note border-warn-line bg-warn-bg text-warn-ink">

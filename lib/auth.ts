@@ -1,33 +1,28 @@
-// Вход по одному паролю. Только для сервера.
-import { createHash, timingSafeEqual } from "node:crypto";
+// Cookie вошедшего пользователя. Только для сервера.
+// Внутри: id пользователя, номер версии входа, срок и подпись. Подделать нельзя:
+// подпись делает сервер своим секретом.
+import { safeEqual, sign } from "./secrets";
 
 export const SESSION_COOKIE = "kl_session";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 90; // 90 дней в секундах
 
-function sha256(value: string): Buffer {
-  return createHash("sha256").update(value).digest();
+export type Session = { userId: string; version: number };
+
+export function createSession({ userId, version }: Session): string {
+  const expires = Math.floor(Date.now() / 1000) + SESSION_MAX_AGE;
+  const body = `${userId}.${version}.${expires}`;
+  return `${body}.${sign("session", body)}`;
 }
 
-// Сравнение без утечки времени: нельзя угадать пароль по скорости ответа.
-function safeEqual(a: string, b: string): boolean {
-  return timingSafeEqual(sha256(a), sha256(b));
-}
-
-/** Значение cookie для вошедшего пользователя. Без пароля его не подделать. */
-export function sessionToken(): string | null {
-  const password = process.env.SITE_PASSWORD;
-  if (!password) return null;
-  return sha256(`kazakh-learn-session:${password}`).toString("hex");
-}
-
-export function isPasswordCorrect(input: string): boolean {
-  const password = process.env.SITE_PASSWORD;
-  if (!password) return false;
-  return safeEqual(input, password);
-}
-
-export function isSessionValid(cookieValue: string | undefined): boolean {
-  const token = sessionToken();
-  if (!token || !cookieValue) return false;
-  return safeEqual(cookieValue, token);
+/** Проверяет подпись и срок. null — cookie нет, она чужая или устарела. */
+export function readSession(cookie: string | undefined): Session | null {
+  const [userId, version, expires, signature, extra] = cookie?.split(".") ?? [];
+  if (!userId || !version || !expires || !signature || extra !== undefined) return null;
+  try {
+    if (!safeEqual(signature, sign("session", `${userId}.${version}.${expires}`))) return null;
+  } catch {
+    return null; // на сервере нет ключа
+  }
+  if (Number(expires) < Date.now() / 1000) return null;
+  return { userId, version: Number(version) };
 }

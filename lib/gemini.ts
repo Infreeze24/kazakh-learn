@@ -1,5 +1,5 @@
-// Запросы к Gemini. Только для сервера: ключ GEMINI_API_KEY не должен
-// попадать в браузер.
+// Запросы к Gemini. Только для сервера: ключ не должен попадать в браузер.
+// Каждый пользуется своим ключом (User.geminiKey в lib/session.ts).
 import type { WordInfo } from "./word-types";
 
 // Flash-Lite: быстрая и бесплатная. Другую модель можно задать в .env.local
@@ -13,10 +13,9 @@ export class GeminiError extends Error {}
 type Part = { text: string } | { inlineData: { mimeType: string; data: string } };
 
 /** Отправляет запрос и возвращает ответ в виде объекта нужной формы. */
-async function ask<T>(parts: Part[], responseSchema: object): Promise<T> {
-  const apiKey = process.env.GEMINI_API_KEY;
+async function ask<T>(apiKey: string | null, parts: Part[], responseSchema: object): Promise<T> {
   if (!apiKey) {
-    throw new GeminiError("На сервере нет ключа Gemini (GEMINI_API_KEY в .env.local).");
+    throw new GeminiError("Для этого нужен свой ключ Gemini. Впиши его на странице «Аккаунт».");
   }
 
   let res: Response;
@@ -45,7 +44,11 @@ async function ask<T>(parts: Part[], responseSchema: object): Promise<T> {
   }
 
   if (!res.ok) {
-    console.error("Gemini error", res.status, (await res.text()).slice(0, 500));
+    const details = await res.text();
+    console.error("Gemini error", res.status, details.slice(0, 500));
+    if (res.status === 401 || res.status === 403 || details.includes("API_KEY_INVALID")) {
+      throw new GeminiError("Ключ Gemini не подходит. Проверь его на странице «Аккаунт».");
+    }
     throw new GeminiError(
       res.status === 429
         ? "Слишком много запросов к Gemini. Подожди минуту и попробуй снова."
@@ -93,7 +96,11 @@ const wordSchema = {
 };
 
 /** Начальная форма, корень, переводы и пример для слова из текста. */
-export async function lookupWord(word: string, sentence: string): Promise<WordInfo> {
+export async function lookupWord(
+  apiKey: string | null,
+  word: string,
+  sentence: string,
+): Promise<WordInfo> {
   const prompt = `You are a careful Kazakh–Russian lexicographer. A Russian-speaking learner with basic Kazakh clicked one word in a Kazakh text (Cyrillic script).
 
 Word as written in the text: "${word}"
@@ -110,7 +117,7 @@ Return JSON:
 
 Do not invent meanings. If you are unsure about the root, repeat the lemma.`;
 
-  const raw = await ask<Record<string, unknown>>([{ text: prompt }], wordSchema);
+  const raw = await ask<Record<string, unknown>>(apiKey, [{ text: prompt }], wordSchema);
   const lemma = clean(raw.lemma).toLowerCase() || word.toLowerCase();
   return {
     isKazakhWord: raw.isKazakhWord !== false,
@@ -130,7 +137,11 @@ const ocrSchema = {
 };
 
 /** Читает казахский текст с фотографии. data — картинка в base64. */
-export async function readTextFromImage(mimeType: string, data: string): Promise<string> {
+export async function readTextFromImage(
+  apiKey: string | null,
+  mimeType: string,
+  data: string,
+): Promise<string> {
   const prompt = `Transcribe the Kazakh text from this photo (Cyrillic script).
 - Copy the text exactly as printed, including the letters ә ғ қ ң ө ұ ү һ і. Do not translate, correct or summarise.
 - Keep paragraphs: put one empty line between them. Join lines that were broken only by the page width.
@@ -138,8 +149,25 @@ export async function readTextFromImage(mimeType: string, data: string): Promise
 - If there is no readable text, return an empty string.`;
 
   const raw = await ask<{ text?: unknown }>(
+    apiKey,
     [{ inlineData: { mimeType, data } }, { text: prompt }],
     ocrSchema,
   );
   return clean(raw.text);
+}
+
+/** Проверяет ключ бесплатным запросом списка моделей: лимит на это не тратится. */
+export async function isKeyValid(apiKey: string): Promise<boolean> {
+  let res: Response;
+  try {
+    res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", {
+      headers: { "x-goog-api-key": apiKey },
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    throw new GeminiError("Не получилось связаться с Gemini. Попробуй ещё раз.");
+  }
+  if (res.ok) return true;
+  if (res.status === 400 || res.status === 401 || res.status === 403) return false;
+  throw new GeminiError("Gemini сейчас не отвечает. Попробуй чуть позже.");
 }
