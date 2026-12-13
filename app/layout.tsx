@@ -6,6 +6,8 @@ import { SiteNav } from "@/components/site-nav";
 import { SoundLayer } from "@/components/sound-layer";
 import { SETTINGS_INIT_SCRIPT } from "@/lib/settings-options";
 import "./globals.css";
+import "./winter.css";
+import "./theme-real.css";
 
 // Все три шрифта с расширенной кириллицей: нужны буквы ә ғ қ ң ө ұ ү һ і.
 // Next.js требует писать настройки шрифта прямо здесь, без общей переменной.
@@ -38,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-bg="grid"
       data-sound="flute"
       data-motion="on"
+      data-winter="auto"
       suppressHydrationWarning
       className={`${inter.variable} ${lora.variable} ${caveat.variable} h-full antialiased`}
     >
@@ -45,13 +48,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: SETTINGS_INIT_SCRIPT }} />
         <Background />
         <SoundLayer />
-        <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-3 pb-10 pt-6 sm:px-6">
+        <div className="page mx-auto flex min-h-screen w-full max-w-3xl flex-col px-3 pb-10 pt-6 sm:px-6">
           {/* Suspense: вкладкам нужен адрес страницы, он известен только при запросе */}
           <Suspense fallback={<div className="h-[5.6rem]" />}>
             <SiteNav />
           </Suspense>
-          <div className="sheet tone flex flex-1 flex-col">{children}</div>
-          <p className="mt-5 text-center font-hand text-lg text-muted">
+          <div className="sheet tone flex flex-1 flex-col">
+            {/* следы времени на бумаге — видны только в теме «Шын» */}
+            <span className="wear" aria-hidden="true" />
+            {children}
+          </div>
+          <p className="on-desk mt-5 text-center font-hand text-lg text-muted">
             kazakh-learn · личная тетрадь слов
           </p>
         </div>

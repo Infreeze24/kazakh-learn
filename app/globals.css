@@ -577,6 +577,45 @@ a:hover .marker {
   box-shadow: 3px 3px 0 var(--shadow);
 }
 
+/* Вариант ответа в тесте */
+.answer {
+  min-height: 3.25rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 1.05rem;
+}
+
+.answer[data-state] {
+  cursor: default;
+  transform: none;
+}
+
+.answer[data-state="right"] {
+  border-color: var(--ok-line);
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+
+.answer[data-state="wrong"] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.answer[data-state="rest"] {
+  opacity: 0.55;
+}
+
+/* Поле сложного уровня после ответа */
+.answer-input[data-state="right"] {
+  border-color: var(--ok-line);
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+
+.answer-input[data-state="wrong"] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 /* ═════ Фон ═════ */
 .bg-scene,
 .custom-bg {
@@ -607,36 +646,34 @@ a:hover .marker {
   opacity: 0.75;
 }
 
-/* Пятна: три размытых круга медленно плавают */
+/* Пятна: три размытых круга медленно плавают. Размытие — градиентом,
+   а не filter: blur(), который видеокарта пересчитывает заново. */
 .blob {
   position: absolute;
-  width: 42vmax;
-  height: 42vmax;
-  border-radius: 50%;
-  filter: blur(70px);
-  opacity: 0.5;
+  width: 56vmax;
+  height: 56vmax;
+  opacity: 0.6;
   will-change: transform;
-  transition: background-color 0.6s ease;
 }
 
 .blob-1 {
   top: -14vmax;
   left: -10vmax;
-  background: var(--blob-1);
+  background: radial-gradient(closest-side, var(--blob-1), transparent);
   animation: drift-a 26s ease-in-out infinite alternate;
 }
 
 .blob-2 {
   top: 30%;
   right: -16vmax;
-  background: var(--blob-2);
+  background: radial-gradient(closest-side, var(--blob-2), transparent);
   animation: drift-b 32s ease-in-out infinite alternate;
 }
 
 .blob-3 {
   bottom: -18vmax;
   left: 20%;
-  background: var(--blob-3);
+  background: radial-gradient(closest-side, var(--blob-3), transparent);
   animation: drift-c 38s ease-in-out infinite alternate;
 }
 
@@ -658,8 +695,20 @@ a:hover .marker {
   }
 }
 
-/* Аврора: цветные полосы медленно перетекают */
+/* Аврора: большая цветная картинка медленно сдвигается целиком — так её не
+   приходится перерисовывать каждый кадр */
 .scene-aurora {
+  overflow: hidden;
+  opacity: 0.55;
+}
+
+.scene-aurora::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 300%;
+  height: 300%;
   background: linear-gradient(
     120deg,
     var(--blob-1),
@@ -667,18 +716,17 @@ a:hover .marker {
     var(--blob-2),
     var(--blob-1)
   );
-  background-size: 300% 300%;
-  opacity: 0.55;
+  will-change: transform;
   animation: aurora 22s ease-in-out infinite alternate;
 }
 
 @keyframes aurora {
   from {
-    background-position: 0% 30%;
+    transform: translate(0, -20%);
   }
 
   to {
-    background-position: 100% 70%;
+    transform: translate(-66%, -46%);
   }
 }
 
@@ -732,7 +780,7 @@ main {
 /* ═════ Анимации выключены ═════
    В панели сайта… */
 [data-motion="off"] .blob,
-[data-motion="off"] .scene-aurora,
+[data-motion="off"] .scene-aurora::before,
 [data-motion="off"] main,
 [data-motion="off"] .word-panel,
 [data-motion="off"] .stagger > * {
@@ -748,7 +796,7 @@ main {
 /* …или в настройках системы («уменьшить движение») */
 @media (prefers-reduced-motion: reduce) {
   .blob,
-  .scene-aurora,
+  .scene-aurora::before,
   main,
   .word-panel,
   .stagger > * {

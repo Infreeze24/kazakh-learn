@@ -1,17 +1,22 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { getSetting } from "@/lib/settings";
+import { playClick, playFlute } from "@/lib/sound";
 import { SettingsDrawer } from "./settings-drawer";
 
 // Вкладки-закладки над листом. data-note — номер ноты флейты по возрастанию.
 const TABS = [
   { label: "Главная", href: "/", color: "var(--t1)" },
   { label: "Тексты", href: "/texts", color: "var(--t2)" },
-  { label: "Слова", href: null, color: "var(--t3)" },
-  { label: "Тест", href: null, color: "var(--t4)" },
+  { label: "Слова", href: "/words", color: "var(--t3)" },
+  { label: "Тест", href: "/test", color: "var(--t4)" },
 ];
+
+const isCurrent = (pathname: string, href: string) =>
+  href === "/" ? pathname === "/" : pathname.startsWith(href);
 
 const tabColor = (color: string) => ({ "--c": color }) as React.CSSProperties;
 
@@ -21,16 +26,47 @@ export function SiteNav() {
   const close = useCallback(() => setOpen(false), []);
   const onLogin = pathname === "/login";
 
-  const isCurrent = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  // Стрелки ← и → листают вкладки
+  const router = useRouter();
+  useEffect(() => {
+    if (onLogin || open) return;
+    const onKey = (event: KeyboardEvent) => {
+      const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+      if (!step || event.repeat || event.defaultPrevented) return;
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      // В поле стрелки двигают курсор; data-keep-page — место, откуда нельзя уйти
+      // случайно (вопрос теста, карточка слова)
+      const target = event.target as HTMLElement;
+      if (target.closest?.("input, textarea, select, [contenteditable]")) return;
+      if ([...document.querySelectorAll("[data-keep-page]")].some((el) => el.checkVisibility())) return;
+
+      const now = TABS.findIndex((tab) => tab.href && isCurrent(pathname, tab.href));
+      const next = now + step;
+      const href = TABS[next]?.href;
+      if (now < 0 || !href) return; // дальше вкладок нет
+      event.preventDefault();
+      const sound = getSetting("sound");
+      if (sound === "flute") playFlute(next);
+      if (sound === "keys") playClick();
+      router.push(href);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onLogin, open, pathname, router]);
 
   return (
     <>
       <div className="mb-3 flex items-end justify-between gap-3 px-1">
-        <Link href="/" className="font-display text-2xl font-bold leading-none text-ink">
+        <Link href="/" className="relative font-display text-2xl font-bold leading-none text-ink">
+          <svg className="santa-hat" viewBox="0 0 60 46" aria-hidden="true">
+            <path d="M8 36C10 14 26 3 40 6c9 2 13 10 14 20-6-5-10-5-13-3 3 4 4 8 4 13Z" fill="#d5303a" stroke="#8f1a24" strokeWidth="1.5" />
+            <path d="M36 12c-9 3-14 11-15 23" fill="none" stroke="#a8222c" strokeWidth="2" strokeLinecap="round" />
+            <rect x="3" y="33" width="47" height="11" rx="5.5" fill="#fff" stroke="#b9c6d2" strokeWidth="1.5" />
+            <circle cx="54" cy="28" r="5.5" fill="#fff" stroke="#b9c6d2" strokeWidth="1.5" />
+          </svg>
           kazakh<span className="text-accent">·</span>learn
         </Link>
-        <span className="-rotate-2 font-hand text-xl leading-none text-muted" lang="kk">
+        <span className="on-desk -rotate-2 font-hand text-xl leading-none text-muted" lang="kk">
           сөздік дәптер
         </span>
       </div>
@@ -48,7 +84,7 @@ export function SiteNav() {
                 href={tab.href}
                 className="tab tone"
                 style={tabColor(tab.color)}
-                aria-current={isCurrent(tab.href) ? "page" : undefined}
+                aria-current={isCurrent(pathname, tab.href) ? "page" : undefined}
                 data-note={i}
               >
                 {tab.label}

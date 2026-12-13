@@ -17,6 +17,7 @@ const THEMES = [
   { id: "light", name: "Аспан", hint: "небо, светлая", colors: ["#fdfdfa", "#1c6f8c", "#ffe066"] },
   { id: "dark", name: "Түн", hint: "ночь, тёмная", colors: ["#17212b", "#58c4e4", "#f2c14e"] },
   { id: "steppe", name: "Дала", hint: "степь, тёплая", colors: ["#fbf5e6", "#9c5216", "#f6c66a"] },
+  { id: "real", name: "Шын", hint: "настоящая старая тетрадь", colors: ["#f3ecda", "#24408e", "#b98a58"] },
 ];
 
 const TONES = [
@@ -30,6 +31,14 @@ const BACKGROUNDS = [
   { id: "grid", name: "Клетка", hint: "как в тетради" },
   { id: "blobs", name: "Пятна", hint: "плавают" },
   { id: "aurora", name: "Аврора", hint: "переливается" },
+  { id: "ulpa", name: "Ұлпа", hint: "новогодний лес" },
+  { id: "desk", name: "Стол", hint: "деревянный" },
+];
+
+const WINTER = [
+  { id: "auto", name: "Авто" },
+  { id: "on", name: "Всегда" },
+  { id: "off", name: "Нет" },
 ];
 
 const SOUNDS = [
@@ -117,6 +126,14 @@ export function SettingsDrawer({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  // Настоящая тетрадь лежит на столе: вместе с темой меняем простой фон на «Стол».
+  // Свой или рисованный фон не трогаем.
+  function pickTheme(id: string) {
+    setSetting("theme", id);
+    if (id === "real" && (bg === "plain" || bg === "grid")) setSetting("bg", "desk");
+    if (id !== "real" && theme === "real" && bg === "desk") setSetting("bg", "grid");
+  }
+
   async function onFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = ""; // чтобы тот же файл можно было выбрать снова
@@ -172,7 +189,7 @@ export function SettingsDrawer({
                 key={t.id}
                 type="button"
                 aria-pressed={theme === t.id}
-                onClick={() => setSetting("theme", t.id)}
+                onClick={() => pickTheme(t.id)}
                 className="choice"
               >
                 <span className="flex overflow-hidden rounded border-2 border-ink" aria-hidden="true">
@@ -242,6 +259,13 @@ export function SettingsDrawer({
           </p>
           <p className="text-xs text-muted">
             Файл хранится только в этом браузере и никуда не отправляется. До 30 МБ.
+          </p>
+        </Group>
+
+        <Group title="зима">
+          <Segmented setting="winter" options={WINTER} />
+          <p className="text-xs text-muted">
+            Снег и шапка поверх любого фона. Авто: с декабря по февраль, весной уйдут сами.
           </p>
         </Group>
 

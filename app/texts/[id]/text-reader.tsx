@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import type { SavedWord, WordInfo } from "@/lib/word-types";
 import { lookupWordAction, removeWordAction, saveWordAction } from "./word-actions";
 
@@ -206,9 +207,15 @@ export function TextReader({
         )}
       </article>
 
+      {words.length > 0 && (
+        <Link href={`/test?text=${textId}`} className="btn self-start">
+          Учить слова из этого текста
+        </Link>
+      )}
+
       {active &&
         createPortal(
-          <aside className="word-panel tone" role="dialog" aria-label={`Слово ${active.token.text}`}>
+          <aside data-keep-page className="word-panel tone" role="dialog" aria-label={`Слово ${active.token.text}`}>
             <div className="flex items-start justify-between gap-3">
               <h2 className="font-display text-2xl font-bold text-ink" lang="kk">
                 <span className="hl">{active.token.text}</span>

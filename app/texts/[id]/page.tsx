@@ -36,7 +36,8 @@ async function TextView({ params }: { params: Promise<{ id: string }> }) {
       <h1 className="font-display text-3xl font-bold leading-tight text-ink">
         {text.title}
       </h1>
-      <TextReader textId={text.id} content={text.content} initialWords={words} />
+      {/* key: если набор слов в базе изменился, страница берёт свежий список */}
+      <TextReader key={words.map((w) => w.id).join()} textId={text.id} content={text.content} initialWords={words} />
       <DeleteButton id={text.id} />
     </>
   );

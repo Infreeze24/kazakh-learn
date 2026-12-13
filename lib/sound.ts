@@ -119,3 +119,59 @@ export function playClick(heavy = false): void {
   thump.start(now);
   thump.stop(now + 0.07);
 }
+
+/** Колокольчик: звонкий удар, который долго затухает. */
+function bell(ac: AudioContext, freq: number, at: number, level: number, length: number) {
+  for (const [multiple, share] of [[1, 1], [2, 0.35], [3.01, 0.12]]) {
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.frequency.value = freq * multiple;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(level * share, at + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length / multiple);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(at);
+    osc.stop(at + length);
+  }
+}
+
+// Пауза, чтобы звук ответа не слился со звуком нажатия на кнопку
+const AFTER_CLICK = 0.12;
+
+/** Верный ответ: два колокольчика вверх. streak — сколько верных подряд, с каждым звук выше. */
+export function playRight(streak: number): void {
+  const ac = audio();
+  if (!ac) return;
+  const at = ac.currentTime + AFTER_CLICK;
+  const step = Math.min(streak, SCALE.length - 3);
+  bell(ac, SCALE[step], at, 0.2, 0.5);
+  bell(ac, SCALE[step + 2], at + 0.11, 0.22, 0.9);
+}
+
+/** Неверный ответ: две мягкие низкие ноты вниз. */
+export function playWrong(): void {
+  const ac = audio();
+  if (!ac) return;
+  [233.08, 174.61].forEach((freq, i) => {
+    const at = ac.currentTime + AFTER_CLICK + i * 0.16;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.2, at + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(at);
+    osc.stop(at + 0.32);
+  });
+}
+
+/** Тест без единой ошибки: короткая мелодия вверх. */
+export function playVictory(): void {
+  const ac = audio();
+  if (!ac) return;
+  [0, 2, 3, 5].forEach((note, i) =>
+    bell(ac, SCALE[note], ac.currentTime + AFTER_CLICK + i * 0.13, 0.2, i === 3 ? 1.5 : 0.6),
+  );
+}

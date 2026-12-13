@@ -1,0 +1,308 @@
+/* ═════ Тема «Шын» (настоящая) ═════
+   Старая школьная тетрадь на столе: бумага с волокнами, спираль, след от кружки,
+   чернильная клякса, сгиб, загнутый угол, бумажные ярлыки и скотч.
+   Бумага, дерево и след от кружки — готовые картинки из app/art (их создаёт
+   scripts/art/render.mjs): считать такой узор на лету слишком тяжело для видеокарты.
+   Правила начинаются с [data-theme="real"] и на другие темы не влияют. */
+[data-theme="real"] {
+  color-scheme: light;
+  --bg: #e6dac2;
+  --surface: #f5eedd;
+  --ink: #26282e;
+  --muted: #61594b;
+  --line: #c9bda3;
+  --accent: #24408e; /* синяя ручка */
+  --accent-strong: #1a3070;
+  --on-accent: #ffffff;
+  --gold: #a87600;
+  --hl: #f7e04b;
+  --margin: #c9483f;
+  --shadow: #3a2a18;
+  --danger: #b02a24;
+  --ok-bg: #e4ecd2;
+  --ok-ink: #35561b;
+  --ok-line: #35561b;
+  --warn-bg: #fbeeb4;
+  --warn-ink: #634500;
+  --warn-line: #634500;
+  --t1: #9fcbe0;
+  --t2: #f6d66b;
+  --t3: #b4d59a;
+  --t4: #efa3ac;
+  --t5: #cdb8e6;
+  --blob-1: #d9a866;
+  --blob-2: #e8cf9a;
+  --blob-3: #b98a58;
+  --paper: url("./art/paper.webp");
+  --lift: 0 1px 1px rgb(58 42 24 / 0.28), 0 4px 9px rgb(58 42 24 / 0.22);
+}
+
+/* ─── Стол: этот фон можно включить с любой темой ─── */
+[data-bg="desk"] .scene-desk {
+  display: block;
+}
+
+.scene-desk {
+  background:
+    radial-gradient(120% 90% at 30% 10%, rgb(255 236 200 / 0.35), transparent 60%),
+    radial-gradient(130% 110% at 50% 40%, transparent 55%, rgb(40 20 5 / 0.42)),
+    repeating-linear-gradient(transparent 0 197px, rgb(50 26 8 / 0.55) 197px 199px, rgb(255 230 190 / 0.25) 199px 200px),
+    url("./art/wood.webp"),
+    #a97c4d;
+}
+
+[data-theme="dark"] .scene-desk {
+  background:
+    linear-gradient(rgb(8 10 14 / 0.66), rgb(8 10 14 / 0.66)),
+    url("./art/wood.webp"),
+    #3a2a1a;
+}
+
+/* Надписи, которые лежат прямо на столе: серый на дереве плохо виден */
+[data-bg="desk"] .on-desk {
+  color: var(--ink);
+}
+
+/* ─── Лист ─── */
+[data-theme="real"] .sheet {
+  border: 0;
+  border-radius: 2px 5px 3px 4px;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(100deg, rgb(58 42 24 / 0.16), transparent 5%),
+    linear-gradient(91.5deg, transparent 61.6%, rgb(58 42 24 / 0.13) 61.9%, rgb(255 255 255 / 0.6) 62.15%, transparent 62.6%),
+    var(--paper),
+    linear-gradient(rgb(92 128 176 / 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(92 128 176 / 0.2) 1px, transparent 1px);
+  background-size: auto, auto, 320px 320px, 22px 22px, 22px 22px;
+  /* страницы под верхней, чуть сдвинутые, и мягкая тень на столе */
+  box-shadow:
+    inset 0 0 46px rgb(140 100 45 / 0.2),
+    2px 2px 0 -1px #efe5cf, 3px 3px 0 -1px #b7a583,
+    5px 5px 0 -2px #f1e8d4, 6px 6px 0 -2px #ac9974,
+    8px 8px 0 -3px #ece1c9, 9px 9px 0 -3px #9d8a66,
+    4px 18px 34px rgb(30 16 4 / 0.48);
+}
+
+@media (min-width: 768px) {
+  [data-theme="real"] .sheet::before {
+    width: 1.5px;
+    opacity: 0.6;
+  }
+
+  /* Пружина: кольца выходят за край листа */
+  [data-theme="real"] .sheet::after {
+    top: 1rem;
+    bottom: 1rem;
+    left: -1.1rem;
+    width: 58px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='40'%3E%3Cdefs%3E%3ClinearGradient id='m' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f4f5f6'/%3E%3Cstop offset='.45' stop-color='%239aa0a6'/%3E%3Cstop offset='1' stop-color='%234b5056'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='44' cy='22' r='7' fill='%2333261a'/%3E%3Cpath d='M37.4 24.5a7 7 0 0 0 13.2 0' fill='none' stroke='%23fffaf0' stroke-width='1.4'/%3E%3Cpath d='M45 21C40 6 8 4 5 18c-1.500 8 8 12 17 12' fill='none' stroke='%23000' stroke-opacity='.25' stroke-width='5' transform='translate(1 3)'/%3E%3Cpath d='M45 21C40 6 8 4 5 18c-1.500 8 8 12 17 12' fill='none' stroke='url(%23m)' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") left top / 58px 40px repeat-y;
+  }
+}
+
+/* Следы времени — под текстом, чтобы не мешать читать */
+.wear {
+  display: none;
+}
+
+[data-theme="real"] .wear {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    url("./art/coffee.webp") right -2.6rem top 5.5rem / 210px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='70'%3E%3Cg fill='%2324408e' fill-opacity='.62'%3E%3Cpath d='M34 14c9-4 17 2 18 10 1 7 8 8 6 15-2 8-12 8-18 6-8-3-17-1-19-10C19 26 25 18 34 14Z'/%3E%3Ccircle cx='70' cy='20' r='3'/%3E%3Ccircle cx='76' cy='33' r='1.600'/%3E%3Ccircle cx='14' cy='50' r='2.200'/%3E%3Ccircle cx='62' cy='57' r='1.500'/%3E%3C/g%3E%3C/svg%3E") left 32% bottom 0.9rem / 64px no-repeat;
+}
+
+/* Загнутый уголок */
+[data-theme="real"] .wear::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 46px;
+  height: 46px;
+  background: linear-gradient(
+    135deg,
+    rgb(58 42 24 / 0.3) 38%,
+    #fffaf0 50%,
+    #e9dcc0 56%,
+    #cfbd99 72%,
+    #a58c62 73%
+  );
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  mask: linear-gradient(135deg, transparent 49%, #000 50%);
+}
+
+/* ─── Вкладки: бумажные ярлыки, приклеенные к странице ─── */
+[data-theme="real"] .tab {
+  padding: 0.3rem 0.95rem 0.85rem;
+  border: 0;
+  border-radius: 3px 4px 0 0;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.5), transparent 34%),
+    linear-gradient(transparent 72%, rgb(58 42 24 / 0.2)),
+    var(--paper),
+    var(--c);
+  box-shadow: 0 -1px 3px rgb(58 42 24 / 0.28), 1px 0 2px rgb(58 42 24 / 0.18);
+  font-family: var(--font-hand);
+  font-size: 1.28rem;
+  line-height: 1.25;
+}
+
+[data-theme="real"] .tab:nth-child(odd) {
+  rotate: -1.4deg;
+}
+
+[data-theme="real"] .tab:nth-child(even) {
+  rotate: 1.1deg;
+}
+
+[data-theme="real"] .tab[aria-current="page"] {
+  background:
+    linear-gradient(rgb(255 255 255 / 0.4), transparent 34%),
+    var(--paper),
+    var(--surface);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  rotate: 0deg;
+}
+
+@media (max-width: 480px) {
+  [data-theme="real"] .tab {
+    padding-inline: 0.6rem;
+    font-size: 1.12rem;
+  }
+}
+
+/* ─── Карточки: листочки на настоящем скотче ─── */
+[data-theme="real"] .card {
+  border: 0;
+  border-radius: 1px 2px 14px 2px / 2px 1px 4px 2px;
+  background-color: #fbf6ea;
+  background-image: linear-gradient(160deg, rgb(255 255 255 / 0.55), transparent 45%), var(--paper);
+  box-shadow: var(--lift);
+}
+
+[data-theme="real"] .card::before {
+  width: 5rem;
+  height: 1.4rem;
+  border: 0;
+  background:
+    linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.55) 32%, transparent 44%),
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(206 176 106 / 0.2)),
+    rgb(236 217 160 / 0.62);
+  box-shadow: 0 1px 2px rgb(58 42 24 / 0.25);
+  /* рваные края скотча */
+  clip-path: polygon(2% 0, 98% 0, 100% 14%, 98% 28%, 100% 42%, 98% 58%, 100% 72%, 98% 86%, 100% 100%, 0 100%, 2% 86%, 0 72%, 2% 58%, 0 42%, 2% 28%, 0 14%);
+}
+
+[data-theme="real"] a.card:hover {
+  box-shadow: 0 2px 2px rgb(58 42 24 / 0.2), 0 16px 24px rgb(58 42 24 / 0.32);
+}
+
+/* ─── Кнопка: выпуклая пластиковая этикетка ─── */
+[data-theme="real"] .btn {
+  border: 0;
+  border-radius: 3px;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.28), transparent 42%, rgb(0 0 0 / 0.2)),
+    var(--accent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.35),
+    var(--lift);
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.45);
+}
+
+[data-theme="real"] .btn:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.5);
+}
+
+/* ─── Поля, плитки, записки ─── */
+[data-theme="real"] .field {
+  border: 1px solid rgb(58 42 24 / 0.5);
+  border-radius: 2px;
+  background: rgb(255 253 246 / 0.85);
+  box-shadow: inset 0 1px 4px rgb(58 42 24 / 0.25);
+}
+
+[data-theme="real"] .field:focus {
+  border-color: var(--accent);
+  box-shadow: inset 0 1px 4px rgb(58 42 24 / 0.2), 0 0 0 2px rgb(36 64 142 / 0.3);
+  transform: none;
+}
+
+[data-theme="real"] .choice {
+  border: 1px solid rgb(58 42 24 / 0.28);
+  border-radius: 2px;
+  background: linear-gradient(rgb(255 255 255 / 0.6), transparent), #faf4e6;
+  box-shadow: 0 1px 2px rgb(58 42 24 / 0.25);
+}
+
+/* Выбранное обведено ручкой от руки */
+[data-theme="real"] .choice[aria-pressed="true"] {
+  border: 2px solid var(--accent);
+  border-radius: 255px 18px 225px 16px / 16px 225px 18px 255px;
+  background: #fffbef;
+  box-shadow: 0 1px 2px rgb(58 42 24 / 0.2);
+}
+
+[data-theme="real"] .answer[data-state="right"] {
+  border-color: var(--ok-line);
+  background: var(--ok-bg);
+}
+
+[data-theme="real"] .answer[data-state="wrong"] {
+  border-color: var(--danger);
+}
+
+[data-theme="real"] .answer-input[data-state="right"] {
+  border-color: var(--ok-line);
+  background: var(--ok-bg);
+}
+
+[data-theme="real"] .answer-input[data-state="wrong"] {
+  border-color: var(--danger);
+}
+
+[data-theme="real"] .note {
+  border: 0;
+  border-radius: 1px 1px 12px 1px / 1px 1px 4px 1px;
+  box-shadow: var(--lift);
+}
+
+/* ─── Маркер: неровный, с потемнением на концах ─── */
+[data-theme="real"] .hl {
+  border-radius: 0.5em 0.2em 0.6em 0.25em;
+  background:
+    linear-gradient(90deg, rgb(240 190 20 / 0.5), transparent 6% 93%, rgb(240 190 20 / 0.5)),
+    linear-gradient(-0.7deg, transparent 18%, rgb(247 224 75 / 0.72) 22% 84%, transparent 88%);
+}
+
+[data-theme="real"] .row {
+  border-bottom: 1px solid rgb(36 64 142 / 0.3);
+}
+
+/* ─── Карточка слова и панель «Оформление» ─── */
+[data-theme="real"] .word-panel,
+[data-theme="real"] .drawer {
+  border: 0;
+  background-color: #fbf6ea;
+  background-image: var(--paper);
+}
+
+[data-theme="real"] .word-panel {
+  border-radius: 2px;
+  box-shadow: 0 2px 3px rgb(58 42 24 / 0.3), 0 18px 40px rgb(30 16 4 / 0.5);
+}
+
+[data-theme="real"] .drawer[data-open="true"] {
+  box-shadow: -10px 0 34px rgb(30 16 4 / 0.45);
+}

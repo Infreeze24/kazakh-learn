@@ -84,3 +84,66 @@ export async function deleteWord(id: string): Promise<void> {
   const { error } = await db().from("words").delete().eq("id", id);
   if (error) throw new WordError("Не получилось удалить слово.");
 }
+
+/** Слова одного текста — для раздела «Мои слова». */
+export type WordGroup = { textId: string; title: string; words: SavedWord[] };
+
+/** Все слова, собранные по текстам (тексты — от новых к старым). */
+export async function listWordGroups(): Promise<WordGroup[]> {
+  const { data, error } = await db()
+    .from("words")
+    .select("*, texts(title, created_at)")
+    .order("created_at");
+  if (error) throw new WordError(error.message);
+
+  const groups = new Map<string, WordGroup & { createdAt: string }>();
+  for (const row of data as Row[]) {
+    const textId = String(row.text_id);
+    const text = (row.texts ?? {}) as Row;
+    let group = groups.get(textId);
+    if (!group) {
+      group = {
+        textId,
+        title: String(text.title ?? "Без названия"),
+        createdAt: String(text.created_at ?? ""),
+        words: [],
+      };
+      groups.set(textId, group);
+    }
+    group.words.push(toWord(row));
+  }
+  return [...groups.values()]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map(({ textId, title, words }) => ({ textId, title, words }));
+}
+
+export type WordPatch = {
+  translations: string[];
+  root: string;
+  rootTranslations: string[];
+};
+
+/** Правка перевода и корня уже сохранённого слова. */
+export async function updateWord(id: string, patch: WordPatch): Promise<SavedWord> {
+  if (!UUID.test(id)) throw new WordError("Слово не найдено.");
+  const { data, error } = await db()
+    .from("words")
+    .update({
+      translations: patch.translations,
+      root: patch.root,
+      root_translations: patch.rootTranslations,
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (error) {
+    if (error.code === "PGRST204" || error.code === "42703") {
+      throw new WordError(
+        "В базе нет новых столбцов (корень, пример). Выполни SQL из supabase/schema.sql.",
+      );
+    }
+    console.error("updateWord failed", error);
+    throw new WordError("Не получилось сохранить правку.");
+  }
+  return toWord(data as Row);
+}
