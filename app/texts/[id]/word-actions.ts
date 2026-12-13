@@ -1,9 +1,11 @@
 "use server";
 
-import { GeminiError, lookupWord } from "@/lib/gemini";
+import { askGemini, findWord } from "@/lib/dictionary";
+import { GeminiError } from "@/lib/gemini";
 import { requireSession } from "@/lib/session";
 import { WordError, createWord, deleteWord } from "@/lib/words";
-import type { NewWord, SavedWord, WordInfo } from "@/lib/word-types";
+import { WiktionaryError } from "@/lib/wiktionary";
+import type { Lookup, NewWord, SavedWord } from "@/lib/word-types";
 
 type Result<T> = ({ ok: true } & T) | { ok: false; message: string };
 
@@ -14,19 +16,36 @@ const textList = (value: unknown) =>
     .filter(Boolean)
     .slice(0, 5);
 
-/** Спрашивает у Gemini начальную форму, корень, переводы и пример. */
+/** Ищет слово в общем словарике и Викисловаре. Gemini не тратится. */
 export async function lookupWordAction(
   word: string,
   sentence: string,
-): Promise<Result<{ info: WordInfo }>> {
+): Promise<Result<{ lookup: Lookup }>> {
   await requireSession();
   const w = text(word, 60);
   if (!w) return { ok: false, message: "Пустое слово." };
   try {
-    return { ok: true, info: await lookupWord(w, text(sentence, 600)) };
+    return { ok: true, lookup: await findWord(w, text(sentence, 600)) };
+  } catch (err) {
+    if (err instanceof WiktionaryError) return { ok: false, message: err.message };
+    console.error("findWord failed", err);
+    return { ok: false, message: "Викисловарь не отвечает. Попробуй ещё раз или спроси Gemini." };
+  }
+}
+
+/** Спрашивает у Gemini начальную форму, корень, переводы и пример. */
+export async function askGeminiAction(
+  word: string,
+  sentence: string,
+): Promise<Result<{ lookup: Lookup }>> {
+  await requireSession();
+  const w = text(word, 60);
+  if (!w) return { ok: false, message: "Пустое слово." };
+  try {
+    return { ok: true, lookup: await askGemini(w, text(sentence, 600)) };
   } catch (err) {
     if (err instanceof GeminiError) return { ok: false, message: err.message };
-    console.error("lookupWord failed", err);
+    console.error("askGemini failed", err);
     return { ok: false, message: "Не получилось перевести слово." };
   }
 }

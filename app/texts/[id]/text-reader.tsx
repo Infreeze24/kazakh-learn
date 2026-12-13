@@ -3,8 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import type { SavedWord, WordInfo } from "@/lib/word-types";
-import { lookupWordAction, removeWordAction, saveWordAction } from "./word-actions";
+import type { Lookup, SavedWord, WordInfo } from "@/lib/word-types";
+import { askGeminiAction, lookupWordAction, removeWordAction, saveWordAction } from "./word-actions";
 
 type Token = { text: string; isWord: boolean; start: number };
 
@@ -59,6 +59,15 @@ const toDraft = (info: WordInfo): Draft => ({
   exampleTranslation: info.exampleTranslation,
 });
 
+const EMPTY: Draft = {
+  lemma: "",
+  translations: "",
+  root: "",
+  rootTranslations: "",
+  example: "",
+  exampleTranslation: "",
+};
+
 const splitList = (value: string) =>
   value.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
 
@@ -79,7 +88,9 @@ export function TextReader({
   const [words, setWords] = useState(initialWords);
   const [active, setActive] = useState<Active | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [notKazakh, setNotKazakh] = useState(false);
+  const [lookup, setLookup] = useState<Lookup | null>(null);
+  const [asking, setAsking] = useState(false); // ждём ответ Gemini
+  const edited = useRef(new Set<keyof Draft>()); // поля, которые поправили руками
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const request = useRef(0); // номер запроса: ответы на старые нажатия игнорируем
@@ -98,6 +109,8 @@ export function TextReader({
     request.current++;
     setActive(null);
     setDraft(null);
+    setLookup(null);
+    setAsking(false);
     setBusy(false);
     setError("");
   }
@@ -106,7 +119,9 @@ export function TextReader({
     const id = ++request.current;
     setError("");
     setDraft(null);
-    setNotKazakh(false);
+    setLookup(null);
+    setAsking(false);
+    edited.current.clear();
 
     const existing = saved.get(token.text.toLowerCase());
     if (existing) {
@@ -122,11 +137,42 @@ export function TextReader({
     if (request.current !== id) return; // уже нажали другое слово
     setBusy(false);
     if (result.ok) {
-      setDraft(toDraft(result.info));
-      setNotKazakh(!result.info.isKazakhWord);
+      setLookup(result.lookup);
+      const first = result.lookup.options[0];
+      setDraft(first ? toDraft(first) : { ...EMPTY, lemma: token.text.toLowerCase() });
     } else {
+      // Словарь не ответил — поля всё равно нужны, чтобы вписать перевод самому
+      setDraft({ ...EMPTY, lemma: token.text.toLowerCase() });
       setError(result.message);
     }
+  }
+
+  /** Gemini заполняет поля, но не трогает то, что исправлено руками. */
+  async function ask() {
+    if (active?.kind !== "new") return;
+    const id = ++request.current;
+    setAsking(true);
+    setBusy(true);
+    setError("");
+    const result = await askGeminiAction(active.token.text, active.sentence);
+    if (request.current !== id) return;
+    setAsking(false);
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    setLookup(result.lookup);
+    setDraft((current) => {
+      const next = toDraft(result.lookup.options[0]);
+      for (const key of edited.current) if (current) next[key] = current[key];
+      return next;
+    });
+  }
+
+  function choose(info: WordInfo) {
+    edited.current.clear();
+    setDraft(toDraft(info));
   }
 
   async function save() {
@@ -174,7 +220,10 @@ export function TextReader({
       {label}
       <input
         value={draft?.[key] ?? ""}
-        onChange={(e) => setDraft((d) => (d ? { ...d, [key]: e.target.value } : d))}
+        onChange={(e) => {
+          edited.current.add(key);
+          setDraft((d) => (d ? { ...d, [key]: e.target.value } : d));
+        }}
         lang={lang}
         className="field !py-1.5 text-base font-normal"
       />
@@ -264,14 +313,36 @@ export function TextReader({
                   {active.sentence}
                 </p>
                 {busy && !draft && (
-                  <p className="font-hand text-2xl leading-none text-accent">Gemini переводит…</p>
+                  <p className="font-hand text-2xl leading-none text-accent">Ищу в словаре…</p>
                 )}
                 {draft && (
                   <>
-                    {notKazakh && (
+                    {lookup?.options[0]?.isKazakhWord === false && (
                       <p className="note border-warn-line bg-warn-bg text-warn-ink">
                         Похоже, это не казахское слово (имя, число или слово из другого языка).
                       </p>
+                    )}
+                    {lookup && lookup.options.length === 0 && (
+                      <p className="note border-warn-line bg-warn-bg text-warn-ink">
+                        В словаре такого слова нет. Спроси Gemini или впиши перевод сам.
+                        {lookup.english && <> Есть перевод на английский: {lookup.english}.</>}
+                      </p>
+                    )}
+                    {lookup && lookup.options.length > 1 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm text-muted">Какое слово подходит?</span>
+                        {lookup.options.map((info) => (
+                          <button
+                            key={info.lemma}
+                            type="button"
+                            className="choice"
+                            aria-pressed={draft.lemma === info.lemma}
+                            onClick={() => choose(info)}
+                          >
+                            <b lang="kk">{info.lemma}</b> — {info.translations[0]}
+                          </button>
+                        ))}
+                      </div>
                     )}
                     <div className="grid gap-3 sm:grid-cols-2">
                       {field("lemma", "Начальная форма", "kk")}
@@ -281,12 +352,43 @@ export function TextReader({
                     </div>
                     {field("example", "Пример", "kk")}
                     {field("exampleTranslation", "Перевод примера")}
-                    <p className="text-xs text-muted">
-                      Перевод дал Gemini. Он может ошибаться — поправь, если видишь неточность.
-                    </p>
-                    <button type="button" disabled={busy} onClick={save} className="btn self-start">
-                      {busy ? "Сохраняю…" : "Сохранить в словарь"}
-                    </button>
+                    {lookup && lookup.options.length > 0 && (
+                      <p className="text-xs text-muted">
+                        {lookup.source === "gemini" ? (
+                          "Ответ Gemini. Он может ошибаться — поправь, если видишь неточность."
+                        ) : (
+                          <>
+                            Из{" "}
+                            <a
+                              className="underline"
+                              href={`https://ru.wiktionary.org/wiki/${encodeURIComponent(
+                                lookup.options.find((o) => o.lemma === draft.lemma)?.lemma ??
+                                  lookup.options[0].lemma,
+                              )}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Викисловаря
+                            </a>{" "}
+                            (CC BY-SA). Проверь, подходит ли перевод к предложению.
+                          </>
+                        )}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-3">
+                      <button type="button" disabled={busy} onClick={save} className="btn">
+                        {busy && !asking ? "Сохраняю…" : "Сохранить в словарь"}
+                      </button>
+                      <button type="button" disabled={busy} onClick={ask} className="choice">
+                        {asking
+                          ? "Gemini думает…"
+                          : lookup?.source === "gemini"
+                            ? "Спросить Gemini заново"
+                            : lookup?.options.length
+                              ? "Дополнить через Gemini"
+                              : "Спросить Gemini"}
+                      </button>
+                    </div>
                   </>
                 )}
               </>

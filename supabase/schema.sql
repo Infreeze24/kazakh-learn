@@ -54,3 +54,15 @@ alter table words add column if not exists root text;                -- коре
 alter table words add column if not exists root_translations text[]; -- переводы корня
 alter table words add column if not exists example text;             -- пример на казахском
 alter table words add column if not exists example_translation text; -- перевод примера
+
+-- ───── Дополнение от 2026-12-14: общий словарик ─────
+-- Здесь лежат готовые ответы Викисловаря и Gemini, чтобы не искать слово дважды.
+-- Выполнить один раз в SQL Editor. Повторный запуск безопасен.
+create table if not exists dictionary (
+  form       text primary key,       -- как слово написано в тексте: «қаладан»
+  source     text not null check (source in ('wiktionary', 'gemini')),
+  options    jsonb not null,         -- варианты: начальная форма, переводы, корень, пример
+  updated_at timestamptz not null default now()
+);
+alter table dictionary enable row level security;
+grant select, insert, update, delete on dictionary to service_role;
