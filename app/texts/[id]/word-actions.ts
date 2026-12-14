@@ -2,6 +2,7 @@
 
 import { askGemini, findWord } from "@/lib/dictionary";
 import { GeminiError } from "@/lib/gemini";
+import { allow } from "@/lib/limits";
 import { requireUser } from "@/lib/session";
 import { WordError, createWord, deleteWord } from "@/lib/words";
 import { WiktionaryError } from "@/lib/wiktionary";
@@ -21,9 +22,13 @@ export async function lookupWordAction(
   word: string,
   sentence: string,
 ): Promise<Result<{ lookup: Lookup }>> {
-  await requireUser();
+  const user = await requireUser();
   const w = text(word, 60);
   if (!w) return { ok: false, message: "Пустое слово." };
+  // Викисловарь пускает весь сайт 200 раз в минуту: один человек не должен занять всё
+  if (!(await allow(`lookup:${user.id}`, 40, 60))) {
+    return { ok: false, message: "Слишком быстро. Подожди минуту." };
+  }
   try {
     return { ok: true, lookup: await findWord(w, text(sentence, 600)) };
   } catch (err) {

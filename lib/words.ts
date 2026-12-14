@@ -5,6 +5,8 @@ import type { NewWord, SavedWord } from "./word-types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const MAX_WORDS = 5000; // на одного пользователя: место в бесплатной базе ограничено
+
 /** Ошибка с текстом, который можно показать пользователю. */
 export class WordError extends Error {}
 
@@ -52,6 +54,13 @@ export async function createWord(userId: string, input: NewWord): Promise<SavedW
     ? await db().from("texts").select("id").eq("id", input.textId).eq("user_id", userId).maybeSingle()
     : { data: null };
   if (!text) throw new WordError("Текст не найден.");
+  const { count } = await db()
+    .from("words")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId);
+  if ((count ?? 0) >= MAX_WORDS) {
+    throw new WordError(`Можно хранить до ${MAX_WORDS} слов. Удали те, что уже знаешь.`);
+  }
   const { data, error } = await db()
     .from("words")
     .insert({

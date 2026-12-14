@@ -7,6 +7,7 @@ import { InkSplash } from "@/components/ink-splash";
 import { SiteNav } from "@/components/site-nav";
 import { SoundLayer } from "@/components/sound-layer";
 import { SETTINGS_INIT_SCRIPT } from "@/lib/settings-options";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 import "./winter.css";
 import "./theme-real.css";
@@ -27,8 +28,11 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
-  title: "kazakh-learn",
-  description: "Личный сайт для изучения казахских слов из своих текстов",
+  metadataBase: new URL(SITE_URL),
+  title: "kazakh-learn — казахские слова из твоих текстов",
+  description:
+    "Читай тексты на казахском, отмечай непонятные слова, смотри перевод и корень, повторяй в ежедневном тесте. Бесплатно.",
+  openGraph: { siteName: "kazakh-learn", locale: "ru_RU", type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

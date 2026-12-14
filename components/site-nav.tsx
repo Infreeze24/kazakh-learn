@@ -15,7 +15,9 @@ const TABS = [
   { label: "Тест", href: "/test", color: "var(--t4)" },
 ];
 
+// Для тех, кто ещё не вошёл
 const ENTRY_TABS = [
+  { label: "О сайте", href: "/welcome", color: "var(--t2)" },
   { label: "Вход", href: "/login", color: "var(--t1)" },
   { label: "Регистрация", href: "/register", color: "var(--t3)" },
 ];
@@ -29,7 +31,7 @@ export function SiteNav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const onLogin = pathname === "/login" || pathname === "/register";
+  const onLogin = ["/welcome", "/privacy", "/login", "/register"].includes(pathname);
 
   // Стрелки ← и → листают вкладки
   const router = useRouter();

@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { allow } from "@/lib/limits";
 import { requireUser } from "@/lib/session";
 import {
   MAX_CONTENT_LENGTH,
@@ -41,6 +42,9 @@ export async function addText(
 
   let id: string;
   try {
+    if (!(await allow(`text:${user.id}`, 40, 86_400))) {
+      return back("Сегодня добавлено слишком много текстов. Продолжи завтра.");
+    }
     id = await createText(user.id, title, content);
   } catch (err) {
     return back(

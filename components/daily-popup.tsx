@@ -34,7 +34,7 @@ export function DailyPopup() {
   const pathname = usePathname();
   const [offer, setOffer] = useState<{ left: number; started: boolean } | null>(null);
   // В разделе «Тест» не отвлекаем, а до входа предлагать нечего
-  const quiet = /^\/(login|register|test)(\/|$)/.test(pathname);
+  const quiet = /^\/(welcome|privacy|login|register|test)(\/|$)/.test(pathname);
 
   useEffect(() => {
     if (pathname === "/test/today") markSeen(); // уже пришёл сам

@@ -116,3 +116,15 @@ alter table limits   enable row level security;
 grant select, insert, update, delete on profiles, limits to service_role;
 revoke execute on function hit_limit(text, integer, integer) from public, anon, authenticated;
 grant execute on function hit_limit(text, integer, integer) to service_role;
+
+-- ───── Дополнение от 2026-12-14: второй шаг входа ─────
+-- Выполнить один раз. Повторный запуск безопасен.
+create table if not exists two_factor (
+  user_id   uuid primary key references auth.users(id) on delete cascade,
+  secret    text not null,                  -- общий с телефоном секрет, зашифрован сервером
+  confirmed boolean not null default false, -- false — настройку начали, но код ещё не ввели
+  last_step bigint not null default 0,      -- последний принятый код: второй раз он не подойдёт
+  recovery  text[] not null default '{}'    -- запасные коды, только в виде хешей
+);
+alter table two_factor enable row level security;
+grant select, insert, update, delete on two_factor to service_role;

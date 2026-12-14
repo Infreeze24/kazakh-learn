@@ -7,7 +7,7 @@ import { PasswordField } from "@/components/password-field";
 import { registerAction, type RegisterState } from "./actions";
 import { RobotCheck } from "./robot-check";
 
-const initialState: RegisterState = { ok: false, message: "", email: "", name: "" };
+const initialState: RegisterState = { ok: false, message: "", name: "" };
 
 export function RegisterForm() {
   const [attempt, setAttempt] = useState(0);
@@ -28,17 +28,6 @@ export function RegisterForm() {
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
-        Почта
-        <input
-          name="email"
-          type="email"
-          required
-          defaultValue={state.email}
-          autoComplete="email"
-          className="field font-normal"
-        />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
         Имя для входа
         <input
           name="name"
@@ -58,9 +47,16 @@ export function RegisterForm() {
         name="password"
         label="Пароль"
         autoComplete="new-password"
-        hint="Не короче 8 знаков. Не бери пароль от почты или других сайтов."
+        hint="Не короче 8 знаков и не от других сайтов. Запиши его: восстановить забытый пароль нельзя."
       />
       <RobotCheck key={attempt} />
+      <p className="text-xs text-muted">
+        Коротко о том,{" "}
+        <Link href="/privacy" className="underline">
+          какие данные хранит сайт
+        </Link>
+        .
+      </p>
       <button disabled={busy} className="btn">
         {busy ? "Создаю…" : "Создать аккаунт"}
       </button>

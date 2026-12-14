@@ -12,6 +12,7 @@ import {
 import { GeminiError, isKeyValid } from "@/lib/gemini";
 import { allow } from "@/lib/limits";
 import { endSession, requireUser, startSession, type User } from "@/lib/session";
+import { confirmSetup, startSetup, turnOff, type Setup } from "@/lib/two-step";
 
 export type FormState = { ok: boolean; message: string };
 
@@ -60,6 +61,38 @@ export async function changePasswordAction(_prev: FormState, data: FormData): Pr
     await startSession(await changePassword(user.id, field(data, "current"), next));
     return "Пароль изменён. На других устройствах нужно войти заново.";
   });
+}
+
+export type SetupState = FormState & { setup?: Setup };
+export type ConfirmState = FormState & { codes?: string[] };
+
+export async function startSecondStepAction(_prev: SetupState, data: FormData): Promise<SetupState> {
+  let setup: Setup | undefined;
+  const state = await run("second-start", async (user) => {
+    setup = await startSetup(user.id, user.name, field(data, "password"));
+    return "";
+  });
+  return { ...state, setup };
+}
+
+export async function confirmSecondStepAction(_prev: ConfirmState, data: FormData): Promise<ConfirmState> {
+  let codes: string[] | undefined;
+  const state = await run("second-confirm", async (user) => {
+    const done = await confirmSetup(user.id, field(data, "code"));
+    codes = done.codes;
+    await startSession(done.session);
+    return "Второй шаг включён.";
+  });
+  return { ...state, codes };
+}
+
+export async function turnOffSecondStepAction(_prev: FormState, data: FormData): Promise<FormState> {
+  const state = await run("second-off", async (user) => {
+    await turnOff(user.id, field(data, "password"), field(data, "code"));
+    return "Второй шаг выключен.";
+  });
+  if (state.ok) refresh();
+  return state;
 }
 
 export async function becomeOwnerAction(_prev: FormState, data: FormData): Promise<FormState> {

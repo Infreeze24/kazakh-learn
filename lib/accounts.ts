@@ -1,5 +1,8 @@
 // Регистрация, вход и настройки аккаунта. Только для сервера.
-// Почту и пароли хранит Supabase Auth (пароль — только в виде хеша).
+// Пароли хранит Supabase Auth (только в виде хеша). Почту мы не спрашиваем, а Supabase без неё
+// не умеет, поэтому новым аккаунтам ставим выдуманный адрес. Зоны .invalid не существует:
+// письмо туда никогда не уйдёт. У старых аккаунтов осталась настоящая почта.
+import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import type { Session } from "./auth";
 import { allow } from "./limits";
@@ -29,6 +32,8 @@ function authClient() {
   });
 }
 
+const NO_EMAIL = "@users.kazakh-learn.invalid";
+
 const nameKey = (name: string) => name.normalize("NFC").toLowerCase();
 
 export function checkName(name: string): string | null {
@@ -44,7 +49,7 @@ export function checkPassword(password: string): string | null {
   return null;
 }
 
-export async function register(email: string, name: string, password: string): Promise<Session> {
+export async function register(name: string, password: string): Promise<Session> {
   const { data: taken, error: nameError } = await db()
     .from("profiles")
     .select("id")
@@ -58,19 +63,12 @@ export async function register(email: string, name: string, password: string): P
   }
 
   const { data, error } = await db().auth.admin.createUser({
-    email,
+    email: randomUUID() + NO_EMAIL,
     password,
-    // Писем бесплатный Supabase посторонним не шлёт, поэтому почту не подтверждаем
     email_confirm: true,
   });
   if (error || !data.user) {
-    if (error?.code === "email_exists") {
-      throw new AccountError("На эту почту аккаунт уже есть. Попробуй войти.");
-    }
     if (error?.code === "weak_password") throw new AccountError("Пароль слишком простой. Придумай другой.");
-    if (error?.code === "email_address_invalid" || error?.code === "validation_failed") {
-      throw new AccountError("Проверь адрес почты.");
-    }
     console.error("createUser failed", error?.code);
     throw new AccountError("Не получилось создать аккаунт. Попробуй чуть позже.");
   }
@@ -88,7 +86,7 @@ export async function register(email: string, name: string, password: string): P
   return { userId: data.user.id, version: 1 };
 }
 
-/** login — имя или почта. null — имя или пароль не подошли. */
+/** login — имя (или почта, если аккаунт старый). null — имя или пароль не подошли. */
 export async function signIn(login: string, password: string): Promise<Session | null> {
   let email = login;
   if (!login.includes("@")) {
@@ -119,12 +117,18 @@ export async function signIn(login: string, password: string): Promise<Session |
   return profile && { userId: data.user.id, version: profile.session_version };
 }
 
-export async function getEmail(userId: string): Promise<string> {
+async function getEmail(userId: string): Promise<string> {
   const { data } = await db().auth.admin.getUserById(userId);
   return data.user?.email ?? "";
 }
 
-async function isPasswordOf(userId: string, password: string): Promise<boolean> {
+/** Настоящая почта старого аккаунта или пустая строка. */
+export async function getRealEmail(userId: string): Promise<string> {
+  const email = await getEmail(userId);
+  return email.endsWith(NO_EMAIL) ? "" : email;
+}
+
+export async function isPasswordOf(userId: string, password: string): Promise<boolean> {
   const email = await getEmail(userId);
   if (!email) return false;
   const { error } = await authClient().auth.signInWithPassword({ email, password });
@@ -143,13 +147,15 @@ export async function changePassword(userId: string, current: string, next: stri
       error.code === "weak_password" ? "Пароль слишком простой. Придумай другой." : "Не получилось сменить пароль.",
     );
   }
+  return bumpSession(userId);
+}
+
+/** Новый номер версии входа: cookie на других устройствах перестают работать. */
+export async function bumpSession(userId: string): Promise<Session> {
   const { data: profile } = await db().from("profiles").select("session_version").eq("id", userId).single();
   const version = (profile?.session_version ?? 1) + 1;
-  const { error: versionError } = await db()
-    .from("profiles")
-    .update({ session_version: version })
-    .eq("id", userId);
-  if (versionError) throw new AccountError("Пароль изменён, но выйти на других устройствах не получилось.");
+  const { error } = await db().from("profiles").update({ session_version: version }).eq("id", userId);
+  if (error) throw new AccountError("Сохранено, но выйти на других устройствах не получилось.");
   return { userId, version };
 }
 

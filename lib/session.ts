@@ -5,7 +5,15 @@ import { cache } from "react";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { SESSION_COOKIE, SESSION_MAX_AGE, createSession, readSession, type Session } from "./auth";
+import {
+  SECOND_COOKIE,
+  SECOND_MAX_AGE,
+  SESSION_COOKIE,
+  SESSION_MAX_AGE,
+  createSession,
+  readSession,
+  type Session,
+} from "./auth";
 import { decrypt } from "./secrets";
 import { getSupabase } from "./supabase";
 
@@ -50,14 +58,29 @@ export async function requireUser(): Promise<User> {
   return (await getUser()) ?? redirect("/login");
 }
 
+const COOKIE = {
+  httpOnly: true, // скрипты в браузере не видят cookie
+  secure: process.env.NODE_ENV === "production", // только по HTTPS
+  sameSite: "lax",
+  path: "/",
+} as const;
+
 export async function startSession(session: Session): Promise<void> {
-  (await cookies()).set(SESSION_COOKIE, createSession(session), {
-    httpOnly: true, // скрипты в браузере не видят cookie
-    secure: process.env.NODE_ENV === "production", // только по HTTPS
-    sameSite: "lax",
-    maxAge: SESSION_MAX_AGE,
-    path: "/",
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, createSession(session), { ...COOKIE, maxAge: SESSION_MAX_AGE });
+  jar.delete(SECOND_COOKIE);
+}
+
+/** Пароль подошёл, но нужен код: запоминаем на 5 минут, кто входит. */
+export async function waitForCode(session: Session): Promise<void> {
+  (await cookies()).set(SECOND_COOKIE, createSession(session, "second-step"), {
+    ...COOKIE,
+    maxAge: SECOND_MAX_AGE,
   });
+}
+
+export async function whoWaitsForCode(): Promise<Session | null> {
+  return readSession((await cookies()).get(SECOND_COOKIE)?.value, "second-step");
 }
 
 export async function endSession(): Promise<void> {
