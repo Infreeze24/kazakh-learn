@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { DailyNote } from "@/components/daily-note";
 import { checkDatabase, type DbStatus } from "@/lib/supabase";
 
 const sections: { title: string; text: string; href?: string }[] = [
@@ -17,7 +18,7 @@ const sections: { title: string; text: string; href?: string }[] = [
   {
     title: "Тест",
     href: "/test",
-    text: "До 10 вопросов по твоим словам или корням. Сложность выбираешь сам.",
+    text: "Слова на сегодня или свободный тест: слова и корни, сложность выбираешь сам.",
   },
 ];
 
@@ -42,17 +43,10 @@ const dbMessages: Record<DbStatus, { text: string; ok: boolean }> = {
 async function DatabaseStatus() {
   await connection();
   const db = dbMessages[await checkDatabase()];
+  if (db.ok) return <DailyNote />; // всё работает — вместо статуса зовём на тест
 
   return (
-    <p
-      className={`note self-start ${
-        db.ok
-          ? "border-ok-line bg-ok-bg text-ok-ink"
-          : "border-warn-line bg-warn-bg text-warn-ink"
-      }`}
-    >
-      {db.text}
-    </p>
+    <p className="note self-start border-warn-line bg-warn-bg text-warn-ink">{db.text}</p>
   );
 }
 
@@ -75,7 +69,7 @@ export default function Home() {
       <Suspense
         fallback={
           <p className="note self-start border-line text-muted">
-            Проверяю базу данных…
+            Смотрю, что повторить сегодня…
           </p>
         }
       >

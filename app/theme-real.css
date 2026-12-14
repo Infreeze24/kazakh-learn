@@ -248,7 +248,8 @@
 }
 
 /* Выбранное обведено ручкой от руки */
-[data-theme="real"] .choice[aria-pressed="true"] {
+[data-theme="real"] .choice[aria-pressed="true"],
+[data-theme="real"] .choice[aria-current="page"] {
   border: 2px solid var(--accent);
   border-radius: 255px 18px 225px 16px / 16px 225px 18px 255px;
   background: #fffbef;

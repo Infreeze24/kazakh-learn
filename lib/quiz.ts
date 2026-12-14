@@ -16,6 +16,7 @@ export type QuizEntry = {
 
 export type Question = {
   entry: QuizEntry;
+  level: QuizLevel;
   prompt: string; // что спрашиваем
   options: { key: string; label: string }[]; // варианты; верный — с key === entry.key; на уровне 3 пусто
 };
@@ -67,34 +68,34 @@ function sameMeaning(a: QuizEntry, b: QuizEntry): boolean {
   return a.translations.some((t) => b.translations.includes(t));
 }
 
-/**
- * Вопросы по выбранным словам (ask) с неверными вариантами из всего словаря (all).
- */
-export function buildQuiz(ask: QuizEntry[], all: QuizEntry[], level: QuizLevel): Question[] {
-  const ru = (e: QuizEntry) => e.translations.join(", ");
-  const questions: Question[] = [];
-  for (const entry of shuffle(ask).slice(0, QUIZ_SIZE)) {
-    if (level === 3) {
-      questions.push({ entry, prompt: ru(entry), options: [] });
-      continue;
-    }
-    const wrong: QuizEntry[] = [];
-    for (const other of shuffle(all)) {
-      if (wrong.length === OPTIONS - 1) break;
-      if (other.key === entry.key || sameMeaning(other, entry)) continue;
-      wrong.push(other);
-    }
-    if (wrong.length === 0) continue; // не из чего выбирать
-    questions.push({
-      entry,
-      prompt: level === 1 ? entry.key : ru(entry),
-      options: shuffle([entry, ...wrong]).map((e) => ({
-        key: e.key,
-        label: level === 1 ? ru(e) : e.key,
-      })),
-    });
+const ru = (e: QuizEntry) => e.translations.join(", ");
+
+/** Один вопрос с неверными вариантами из всего словаря (all). */
+export function buildQuestion(entry: QuizEntry, all: QuizEntry[], level: QuizLevel): Question {
+  const wrong: QuizEntry[] = [];
+  for (const other of level === 3 ? [] : shuffle(all)) {
+    if (wrong.length === OPTIONS - 1) break;
+    if (other.key === entry.key || sameMeaning(other, entry)) continue;
+    wrong.push(other);
   }
-  return questions;
+  // Писать самому: так задумано или не из чего выбирать
+  if (wrong.length === 0) return { entry, level: 3, prompt: ru(entry), options: [] };
+  return {
+    entry,
+    level,
+    prompt: level === 1 ? entry.key : ru(entry),
+    options: shuffle([entry, ...wrong]).map((e) => ({
+      key: e.key,
+      label: level === 1 ? ru(e) : e.key,
+    })),
+  };
+}
+
+/** Вопросы по выбранным словам (ask), не больше QUIZ_SIZE. */
+export function buildQuiz(ask: QuizEntry[], all: QuizEntry[], level: QuizLevel): Question[] {
+  return shuffle(ask)
+    .slice(0, QUIZ_SIZE)
+    .map((entry) => buildQuestion(entry, all, level));
 }
 
 // Похожие на вид латинские буквы: их легко набрать случайно, за ошибку не считаем

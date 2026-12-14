@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { Suspense, use, useActionState, useRef, useState } from "react";
+import Link from "next/link";
 import { addText, type AddTextState } from "./actions";
 
 const initialState: AddTextState = { message: "", title: "", content: "" };
@@ -20,7 +21,42 @@ async function shrink(file: File): Promise<Blob> {
   );
 }
 
-export function AddTextForm({ maxLength }: { maxLength: number }) {
+/** Текст с фото читает Gemini, поэтому без ключа вместо кнопки — ссылка на «Аккаунт». */
+function PhotoButton({
+  hasGemini,
+  reading,
+  disabled,
+  onClick,
+}: {
+  hasGemini: Promise<boolean>;
+  reading: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  if (!use(hasGemini)) {
+    return (
+      <p className="text-sm text-muted">
+        Чтобы добавлять текст с фото,{" "}
+        <Link href="/account" className="marker font-semibold text-ink">
+          подключи свой Gemini
+        </Link>
+      </p>
+    );
+  }
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} className="choice">
+      {reading ? "Читаю фото…" : "Текст с фото"}
+    </button>
+  );
+}
+
+export function AddTextForm({
+  maxLength,
+  hasGemini,
+}: {
+  maxLength: number;
+  hasGemini: Promise<boolean>;
+}) {
   const [state, formAction, pending] = useActionState(addText, initialState);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -87,7 +123,7 @@ export function AddTextForm({ maxLength }: { maxLength: number }) {
         maxLength={maxLength}
         defaultValue={state.content}
         lang="kk"
-        placeholder="Вставь сюда текст (Ctrl+V) или добавь его с фото"
+        placeholder="Вставь сюда текст (Ctrl+V)"
         className="field"
       />
 
@@ -95,14 +131,14 @@ export function AddTextForm({ maxLength }: { maxLength: number }) {
         <button disabled={pending || reading} className="btn">
           {pending ? "Сохраняю…" : "Сохранить текст"}
         </button>
-        <button
-          type="button"
-          disabled={pending || reading}
-          onClick={() => fileInput.current?.click()}
-          className="choice"
-        >
-          {reading ? "Читаю фото…" : "Текст с фото"}
-        </button>
+        <Suspense fallback={null}>
+          <PhotoButton
+            hasGemini={hasGemini}
+            reading={reading}
+            disabled={pending || reading}
+            onClick={() => fileInput.current?.click()}
+          />
+        </Suspense>
         <input
           ref={fileInput}
           type="file"

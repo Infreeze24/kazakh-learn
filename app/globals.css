@@ -595,7 +595,8 @@ a:hover .marker {
   transition-duration: 0.06s;
 }
 
-.choice[aria-pressed="true"] {
+.choice[aria-pressed="true"],
+.choice[aria-current="page"] {
   border-color: var(--ink);
   background: var(--bg);
   box-shadow: 3px 3px 0 var(--shadow);

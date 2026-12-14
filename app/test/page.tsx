@@ -25,18 +25,8 @@ async function QuizLoader({ searchParams }: Pick<PageProps<"/test">, "searchPara
 
 export default function TestPage({ searchParams }: PageProps<"/test">) {
   return (
-    <main className="flex flex-col gap-7">
-      <header className="flex flex-col gap-2">
-        <p className="font-hand text-2xl leading-none text-accent" lang="kk">
-          өзіңді тексер
-        </p>
-        <h1 className="font-display text-3xl font-bold text-ink">
-          <span className="hl">Тест</span>
-        </h1>
-      </header>
-      <Suspense fallback={<p className="text-muted">Загружаю…</p>}>
-        <QuizLoader searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <Suspense fallback={<p className="text-muted">Загружаю…</p>}>
+      <QuizLoader searchParams={searchParams} />
+    </Suspense>
   );
 }
