@@ -13,7 +13,7 @@ import { getSupabase } from "./supabase";
 export class AccountError extends Error {}
 
 const DOWN = "База данных не отвечает. Попробуй чуть позже.";
-const MAX_ACCOUNTS_PER_DAY = 40; // на весь сайт: защита бесплатной базы
+const MAX_ACCOUNTS_PER_DAY = 300; // на весь сайт: защита бесплатной базы
 
 function db() {
   const supabase = getSupabase();

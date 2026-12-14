@@ -24,7 +24,7 @@ export async function registerAction(_prev: RegisterState, formData: FormData): 
     if (!(await isHuman(String(formData.get("robot") ?? "")))) {
       return back("Отметь «Я не робот» ещё раз.");
     }
-    if (!(await allow(`register:${await visitor()}`, 8, 86_400))) {
+    if (!(await allow(`register:${await visitor()}`, 30, 86_400))) {
       return back("С этого адреса сегодня слишком много регистраций. Попробуй завтра.");
     }
     await startSession(await register(name, password));
