@@ -32,6 +32,8 @@ export const metadata: Metadata = {
   title: "kazakh-learn — казахские слова из твоих текстов",
   description:
     "Читай тексты на казахском, отмечай непонятные слова, смотри перевод и корень, повторяй в ежедневном тесте. Бесплатно.",
+  // Подтверждает для Google Search Console, что сайт наш. Не секрет, но не удаляй.
+  verification: { google: "AIBi0VJU6G7MWKBTCcmAnRj6FcJp7d9rBZOwXS-D27M" },
   openGraph: { siteName: "kazakh-learn", locale: "ru_RU", type: "website" },
 };
 
