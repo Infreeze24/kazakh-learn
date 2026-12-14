@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="52" height="28" viewBox="0 0 52 28">
+  <!-- Один виток пружины. Край листа проходит по x = 18: левее — стол, правее — бумага.
+       Проволока выходит из отверстия, лежит на бумаге, огибает край и уходит ПОД лист. -->
+  <defs>
+    <clipPath id="desk"><rect width="18" height="28"/></clipPath>
+    <clipPath id="page"><rect x="18" width="34" height="28"/></clipPath>
+    <radialGradient id="hole" cx=".5" cy=".62" r=".6">
+      <stop offset="0" stop-color="#4a3522"/>
+      <stop offset="1" stop-color="#150c05"/>
+    </radialGradient>
+    <linearGradient id="under" x1="5" x2="18" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#15100a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#15100a" stop-opacity=".75"/>
+    </linearGradient>
+    <linearGradient id="dip" x1="33" x2="41" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#15100a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#15100a" stop-opacity=".85"/>
+    </linearGradient>
+  </defs>
+
+  <g fill="none" stroke-linecap="round">
+    <!-- нижняя половина витка: видна только над столом, дальше её закрывает лист -->
+    <g clip-path="url(#desk)">
+      <path d="M5 14.500C4.500 19 9 21 24 23.500" stroke="#000" stroke-opacity=".3" stroke-width="5" transform="translate(1.500 3)"/>
+      <path d="M5 14.500C4.500 19 9 21 24 23.500" stroke="#2f3338" stroke-width="4"/>
+      <path d="M5 14.500C4.500 19 9 21 24 23.500" stroke="#7c838a" stroke-width="2.400"/>
+      <path d="M5 14.500C4.500 19 9 21 24 23.500" stroke="#c4c9ce" stroke-width=".8" transform="translate(0 -.7)"/>
+      <path d="M5 14.500C4.500 19 9 21 24 23.500" stroke="url(#under)" stroke-width="4"/>
+    </g>
+
+    <!-- отверстие со светлой кромкой бумаги снизу -->
+    <circle cx="39" cy="13.500" r="5.200" fill="url(#hole)"/>
+    <path d="M34.300 16a5.300 5.300 0 0 0 9.400 0" stroke="#fffaf0" stroke-width="1.100"/>
+
+    <!-- тень верхней половины на бумаге -->
+    <path clip-path="url(#page)" d="M38 16.500C30 12.500 18 11 10 12" stroke="#2a1a08" stroke-opacity=".3" stroke-width="4"/>
+
+    <!-- верхняя половина: из отверстия через край листа -->
+    <path d="M39 13.500C31 8 5.500 4 5 14.500" stroke="#2f3338" stroke-width="4.200"/>
+    <path d="M39 13.500C31 8 5.500 4 5 14.500" stroke="#8b9299" stroke-width="2.900"/>
+    <path d="M38.500 12.700C30.500 7.300 6 3.600 4.600 14" stroke="#e4e7ea" stroke-width="1.300"/>
+    <path d="M27 8.400C21.500 6.900 15.500 6.500 11 7.900" stroke="#fff" stroke-width=".8" stroke-opacity=".9"/>
+    <path d="M39 13.500C31 8 5.500 4 5 14.500" stroke="url(#dip)" stroke-width="4.200"/>
+  </g>
+</svg>
