@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Caveat, Inter, Lora } from "next/font/google";
 import { Background } from "@/components/background";
 import { DailyPopup } from "@/components/daily-popup";
+import { Heartbeat } from "@/components/heartbeat";
 import { InkSplash } from "@/components/ink-splash";
 import { SiteNav } from "@/components/site-nav";
 import { SoundLayer } from "@/components/sound-layer";
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </div>
         <Suspense>
           <DailyPopup />
+          <Heartbeat />
         </Suspense>
       </body>
     </html>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { getSetting } from "@/lib/settings";
+import { GUEST_PAGES } from "@/lib/site";
 import { playClick, playFlute } from "@/lib/sound";
 import { SettingsDrawer } from "./settings-drawer";
 
@@ -31,7 +32,7 @@ export function SiteNav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const onLogin = ["/welcome", "/privacy", "/login", "/register"].includes(pathname);
+  const onLogin = GUEST_PAGES.includes(pathname);
 
   // Стрелки ← и → листают вкладки
   const router = useRouter();

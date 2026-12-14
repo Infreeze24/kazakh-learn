@@ -128,3 +128,41 @@ create table if not exists two_factor (
 );
 alter table two_factor enable row level security;
 grant select, insert, update, delete on two_factor to service_role;
+
+-- ───── Дополнение от 2026-12-14: пульт хозяина (/admin) ─────
+-- Выполнить один раз. Повторный запуск безопасен.
+alter table profiles add column if not exists last_seen_at timestamptz; -- когда человек был на сайте
+
+-- Все цифры одним запросом. Отдаёт только количество, без самих текстов и слов.
+create or replace function site_stats()
+returns jsonb language sql stable security invoker set search_path = public as $$
+  select jsonb_build_object(
+    'registered',      (select count(*) from profiles),
+    'registered_week', (select count(*) from profiles where created_at > now() - interval '7 days'),
+    'active_today',    (select count(*) from profiles where last_seen_at >= t.today),
+    'active_week',     (select count(*) from profiles where last_seen_at > now() - interval '7 days'),
+    'texts',           (select count(*) from texts),
+    'words',           (select count(*) from words),
+    'answers',         (select count(*) from answers),
+    'answers_today',   (select count(*) from answers where answered_at >= t.today),
+    'dictionary',      (select count(*) from dictionary),
+    'two_step',        (select count(*) from two_factor where confirmed),
+    'db_bytes',        pg_database_size(current_database()),
+    'users', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'name', p.name,
+        'created_at', p.created_at,
+        'last_seen_at', p.last_seen_at,
+        'texts', (select count(*) from texts x where x.user_id = p.id),
+        'words', (select count(*) from words w where w.user_id = p.id),
+        'answers', (select count(*) from answers a join words w on w.id = a.word_id where w.user_id = p.id)
+      ) order by p.last_seen_at desc nulls last, p.created_at desc), '[]'::jsonb)
+      from (select * from profiles order by last_seen_at desc nulls last, created_at desc limit 200) p
+    )
+  )
+  -- Полночь по Астане (UTC+5)
+  from (select date_trunc('day', now() at time zone interval '5 hours') at time zone interval '5 hours' as today) t;
+$$;
+revoke execute on function site_stats() from public, anon, authenticated;
+grant execute on function site_stats() to service_role;
+notify pgrst, 'reload schema';

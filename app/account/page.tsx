@@ -34,6 +34,12 @@ async function Account() {
         <LogoutButton />
       </div>
 
+      {user.isOwner && (
+        <Link href="/admin" className="self-start font-semibold text-accent">
+          <span className="marker">Пульт: кто на сайте и вся статистика →</span>
+        </Link>
+      )}
+
       {!owned && (
         <Section title="это твой сайт?">
           <p className="text-sm text-muted">
