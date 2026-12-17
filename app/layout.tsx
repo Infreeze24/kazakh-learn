@@ -8,7 +8,7 @@ import { InkSplash } from "@/components/ink-splash";
 import { SiteNav } from "@/components/site-nav";
 import { SoundLayer } from "@/components/sound-layer";
 import { SETTINGS_INIT_SCRIPT } from "@/lib/settings-options";
-import { SITE_URL } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 import "./winter.css";
 import "./theme-real.css";
@@ -30,12 +30,12 @@ const caveat = Caveat({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "kazakh-learn — казахские слова из твоих текстов",
+  title: `${SITE_NAME} — казахские слова из твоих текстов`,
   description:
-    "Читай тексты на казахском, отмечай непонятные слова, смотри перевод и корень, повторяй в ежедневном тесте. Бесплатно.",
+    "Сөзбақ (Sozbaq) — сад слов. Читай тексты на казахском, отмечай непонятные слова, смотри перевод и корень, повторяй в ежедневном тесте. Бесплатно.",
   // Подтверждает для Google Search Console, что сайт наш. Не секрет, но не удаляй.
   verification: { google: "AIBi0VJU6G7MWKBTCcmAnRj6FcJp7d9rBZOwXS-D27M" },
-  openGraph: { siteName: "kazakh-learn", locale: "ru_RU", type: "website" },
+  openGraph: { siteName: SITE_NAME, locale: "ru_RU", type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -69,7 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </div>
           <p className="on-desk mt-5 text-center font-hand text-lg text-muted">
-            kazakh-learn · личная тетрадь слов
+            {SITE_NAME} · сад слов
           </p>
         </div>
         <Suspense>

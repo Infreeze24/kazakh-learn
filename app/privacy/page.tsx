@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Какие данные хранит сайт — kazakh-learn",
+  title: "Какие данные хранит сайт — Сөзбақ",
   alternates: { canonical: "/privacy" },
 };
 
@@ -29,7 +29,7 @@ export default function PrivacyPage() {
           <span className="hl">Какие данные хранит сайт</span>
         </h1>
         <p className="text-muted">
-          kazakh-learn — личный учебный проект. Рекламы и чужих счётчиков на нём нет.
+          Сөзбақ — личный учебный проект. Рекламы и чужих счётчиков на нём нет.
         </p>
       </header>
 

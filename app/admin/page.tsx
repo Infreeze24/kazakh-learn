@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/session";
 import { getStats } from "@/lib/stats";
 import { AutoRefresh } from "./auto-refresh";
 
-export const metadata: Metadata = { title: "Пульт — kazakh-learn", robots: { index: false } };
+export const metadata: Metadata = { title: "Пульт — Сөзбақ", robots: { index: false } };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (

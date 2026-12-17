@@ -65,14 +65,14 @@ export function SiteNav() {
   return (
     <>
       <div className="mb-3 flex items-end justify-between gap-3 px-1">
-        <Link href="/" className="relative font-display text-2xl font-bold leading-none text-ink">
+        <Link href="/" className="relative font-display text-2xl font-bold leading-none text-ink" lang="kk">
           <svg className="santa-hat" viewBox="0 0 60 46" aria-hidden="true">
             <path d="M8 36C10 14 26 3 40 6c9 2 13 10 14 20-6-5-10-5-13-3 3 4 4 8 4 13Z" fill="#d5303a" stroke="#8f1a24" strokeWidth="1.5" />
             <path d="M36 12c-9 3-14 11-15 23" fill="none" stroke="#a8222c" strokeWidth="2" strokeLinecap="round" />
             <rect x="3" y="33" width="47" height="11" rx="5.5" fill="#fff" stroke="#b9c6d2" strokeWidth="1.5" />
             <circle cx="54" cy="28" r="5.5" fill="#fff" stroke="#b9c6d2" strokeWidth="1.5" />
           </svg>
-          kazakh<span className="text-accent">·</span>learn
+          Сөз<span className="text-accent">·</span>бақ
         </Link>
         {onLogin ? (
           <span className="on-desk -rotate-2 font-hand text-xl leading-none text-muted" lang="kk">

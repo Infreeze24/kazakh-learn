@@ -43,4 +43,4 @@ export function matchingStep(secret: string, code: string, now: number): number 
 }
 
 export const setupLink = (secret: string, name: string) =>
-  `otpauth://totp/kazakh-learn:${encodeURIComponent(name)}?secret=${secret}&issuer=kazakh-learn`;
+  `otpauth://totp/Sozbaq:${encodeURIComponent(name)}?secret=${secret}&issuer=Sozbaq`;
