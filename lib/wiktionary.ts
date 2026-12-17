@@ -5,7 +5,7 @@ import { stems, type Stem } from "./kazakh-stems";
 import type { WordInfo } from "./word-types";
 
 // Правила Викисловаря: с адресом сайта можно 200 запросов в минуту, без него — 10
-const USER_AGENT = "kazakh-learn/1.0 (https://kazakh-learn.vercel.app)";
+const USER_AGENT = "sozbaq/1.0 (https://sozbaq.vercel.app)";
 const TIMEOUT_MS = 8_000;
 const MAX_TITLES = 50; // больше за один запрос Викисловарь не отдаёт
 const MAX_OPTIONS = 3;
