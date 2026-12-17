@@ -159,9 +159,13 @@ export function Quiz({
       {all.length < minEntries(level) ? (
         <p className="note self-start border-warn-line bg-warn-bg text-warn-ink">
           Слишком мало {mode === "words" ? "разных слов" : "разных корней"}: нужно {minEntries(level)}, сейчас{" "}
-          {all.length}. Добавь их из своих{" "}
+          {all.length}. Отметь их в{" "}
           <Link href="/texts" className="font-semibold underline underline-offset-4">
-            текстов
+            текстах
+          </Link>{" "}
+          или добавь сам в{" "}
+          <Link href="/words" className="font-semibold underline underline-offset-4">
+            «Моих словах»
           </Link>
           .
         </p>

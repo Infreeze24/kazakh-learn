@@ -22,9 +22,13 @@ async function WordleLoader() {
   if (words.length === 0) {
     return (
       <p className="note self-start border-warn-line bg-warn-bg text-warn-ink">
-        Загадывать пока нечего: нужны слова от 3 до 10 букв. Добавь их из своих{" "}
+        Загадывать пока нечего: нужны слова от 3 до 10 букв. Отметь их в{" "}
         <Link href="/texts" className="font-semibold underline underline-offset-4">
-          текстов
+          текстах
+        </Link>{" "}
+        или добавь сам в{" "}
+        <Link href="/words" className="font-semibold underline underline-offset-4">
+          «Моих словах»
         </Link>
         .
       </p>

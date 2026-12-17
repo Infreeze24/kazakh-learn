@@ -1,7 +1,7 @@
 // Работа с таблицей words. Только для сервера.
 // Каждый запрос обязан отбирать записи по user_id (см. lib/texts.ts).
 import { getSupabase } from "./supabase";
-import type { NewWord, SavedWord } from "./word-types";
+import { OWN_WORDS, OWN_WORDS_TITLE, type NewWord, type SavedWord } from "./word-types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -54,6 +54,30 @@ export async function createWord(userId: string, input: NewWord): Promise<SavedW
     ? await db().from("texts").select("id").eq("id", input.textId).eq("user_id", userId).maybeSingle()
     : { data: null };
   if (!text) throw new WordError("Текст не найден.");
+  return insertWord(userId, input.textId, input);
+}
+
+/** Слово, которое человек добавил сам, без текста. */
+export async function createOwnWord(
+  userId: string,
+  input: Omit<NewWord, "textId">,
+): Promise<SavedWord> {
+  const { data, error } = await db()
+    .from("words")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("lemma", input.lemma)
+    .limit(1);
+  if (error) throw new WordError("Не получилось сохранить слово: база не отвечает.");
+  if (data.length > 0) throw new WordError(`Слово «${input.lemma}» уже есть в твоём словаре.`);
+  return insertWord(userId, null, input);
+}
+
+async function insertWord(
+  userId: string,
+  textId: string | null,
+  input: Omit<NewWord, "textId">,
+): Promise<SavedWord> {
   const { count } = await db()
     .from("words")
     .select("id", { count: "exact", head: true })
@@ -65,7 +89,7 @@ export async function createWord(userId: string, input: NewWord): Promise<SavedW
     .from("words")
     .insert({
       user_id: userId,
-      text_id: input.textId,
+      text_id: textId,
       word: input.word,
       lemma: input.lemma,
       root: input.root,
@@ -79,9 +103,17 @@ export async function createWord(userId: string, input: NewWord): Promise<SavedW
     .single();
 
   if (error) {
-    // 23505 — нарушено правило «одно слово на текст»
+    // 23505 — нарушено правило «одно слово на текст» (или одно своё слово)
     if (error.code === "23505") {
-      throw new WordError(`Слово «${input.lemma}» уже сохранено из этого текста.`);
+      throw new WordError(
+        textId
+          ? `Слово «${input.lemma}» уже сохранено из этого текста.`
+          : `Слово «${input.lemma}» уже есть в твоём словаре.`,
+      );
+    }
+    // 23502 — база ещё требует текст: не выполнен блок «свои слова» из supabase/schema.sql
+    if (error.code === "23502") {
+      throw new WordError("Свои слова пока не включены в базе. Хозяину сайта нужно обновить таблицу слов.");
     }
     // PGRST204 / 42703 — в таблице нет нового столбца
     if (error.code === "PGRST204" || error.code === "42703") {
@@ -101,10 +133,10 @@ export async function deleteWord(userId: string, id: string): Promise<void> {
   if (error) throw new WordError("Не получилось удалить слово.");
 }
 
-/** Слова одного текста — для раздела «Мои слова». */
+/** Слова одного текста или добавленные вручную (textId — OWN_WORDS). */
 export type WordGroup = { textId: string; title: string; words: SavedWord[] };
 
-/** Все слова пользователя, собранные по текстам (тексты — от новых к старым). */
+/** Все слова пользователя: сначала добавленные вручную, потом по текстам (от новых к старым). */
 export async function listWordGroups(userId: string): Promise<WordGroup[]> {
   const { data, error } = await db()
     .from("words")
@@ -115,13 +147,13 @@ export async function listWordGroups(userId: string): Promise<WordGroup[]> {
 
   const groups = new Map<string, WordGroup & { createdAt: string }>();
   for (const row of data as Row[]) {
-    const textId = String(row.text_id);
+    const textId = row.text_id ? String(row.text_id) : OWN_WORDS;
     const text = (row.texts ?? {}) as Row;
     let group = groups.get(textId);
     if (!group) {
       group = {
         textId,
-        title: String(text.title ?? "Без названия"),
+        title: textId === OWN_WORDS ? OWN_WORDS_TITLE : String(text.title ?? "Без названия"),
         createdAt: String(text.created_at ?? ""),
         words: [],
       };
@@ -130,7 +162,11 @@ export async function listWordGroups(userId: string): Promise<WordGroup[]> {
     group.words.push(toWord(row));
   }
   return [...groups.values()]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .sort(
+      (a, b) =>
+        Number(b.textId === OWN_WORDS) - Number(a.textId === OWN_WORDS) ||
+        b.createdAt.localeCompare(a.createdAt),
+    )
     .map(({ textId, title, words }) => ({ textId, title, words }));
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { KazakhKeys } from "@/components/kazakh-keys";
 import { checkTyped, type Question, type QuizEntry } from "@/lib/quiz";
 import { getSetting } from "@/lib/settings";
 import { playRight, playVictory, playWrong } from "@/lib/sound";
@@ -237,8 +238,6 @@ function QuestionCard({
   );
 }
 
-const KAZAKH_LETTERS = ["ә", "ғ", "қ", "ң", "ө", "ұ", "ү", "һ", "і"];
-
 /** Сложный уровень: поле для слова и кнопки букв, которых нет в русской раскладке. */
 function TypedAnswer({
   entry,
@@ -255,16 +254,6 @@ function TypedAnswer({
   const [hint, setHint] = useState("");
   const answered = picked !== null;
   const correct = picked === entry.key;
-
-  function insert(letter: string) {
-    const el = input.current;
-    if (!el) return;
-    const from = el.selectionStart ?? el.value.length;
-    const to = el.selectionEnd ?? from;
-    if (el.value.length - (to - from) >= el.maxLength) return;
-    el.setRangeText(letter, from, to, "end");
-    el.focus();
-  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -303,21 +292,7 @@ function TypedAnswer({
 
       {!answered && (
         <>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Казахские буквы">
-            {KAZAKH_LETTERS.map((letter) => (
-              <button
-                key={letter}
-                type="button"
-                className="choice min-h-11 min-w-11 justify-center font-display !text-xl"
-                lang="kk"
-                // не забираем курсор из поля — клавиатура телефона остаётся открытой
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => insert(letter)}
-              >
-                {letter}
-              </button>
-            ))}
-          </div>
+          <KazakhKeys field={() => input.current} />
           <div className="flex flex-wrap gap-3">
             <button type="submit" className="btn">
               Проверить

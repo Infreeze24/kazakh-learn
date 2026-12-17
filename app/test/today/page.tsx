@@ -20,9 +20,13 @@ async function DailyLoader() {
   if (daily.all.length < minEntries(1)) {
     return (
       <p className="note self-start border-warn-line bg-warn-bg text-warn-ink">
-        Для теста нужно {minEntries(1)} разных слова, сейчас {daily.all.length}. Добавь их из своих{" "}
+        Для теста нужно {minEntries(1)} разных слова, сейчас {daily.all.length}. Отметь их в{" "}
         <Link href="/texts" className="font-semibold underline underline-offset-4">
-          текстов
+          текстах
+        </Link>{" "}
+        или добавь сам в{" "}
+        <Link href="/words" className="font-semibold underline underline-offset-4">
+          «Моих словах»
         </Link>
         .
       </p>

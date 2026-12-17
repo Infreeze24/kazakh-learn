@@ -4,8 +4,9 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import type { WordGroup } from "@/lib/words";
 import { byRoot } from "@/lib/roots";
-import type { SavedWord } from "@/lib/word-types";
+import { OWN_WORDS, OWN_WORDS_TITLE, type SavedWord } from "@/lib/word-types";
 import { deleteWordAction, editWordAction } from "./actions";
+import { AddWordForm } from "./add-word-form";
 
 type Mode = "words" | "roots";
 
@@ -31,15 +32,35 @@ export function WordBook({ initialGroups }: { initialGroups: WordGroup[] }) {
         .filter((g) => g.words.length > 0),
     );
 
+  const addWord = (word: SavedWord) =>
+    setGroups((gs) => {
+      const own = gs.find((g) => g.textId === OWN_WORDS);
+      return [
+        { textId: OWN_WORDS, title: OWN_WORDS_TITLE, words: [...(own?.words ?? []), word] },
+        ...gs.filter((g) => g !== own),
+      ];
+    });
+
   const total = groups.reduce((n, g) => n + g.words.length, 0);
   const totalRoots = groups.reduce((n, g) => n + byRoot(g.words).length, 0);
 
-  if (groups.length === 0) {
-    return <p className="text-muted">Словарь пуст: все слова убраны.</p>;
-  }
-
+  // Форма стоит на одном и том же месте и в пустом словаре, и в полном:
+  // иначе после первого слова она бы закрылась
   return (
     <div className="flex flex-col gap-8">
+      <AddWordForm onAdd={addWord} />
+
+      {groups.length === 0 && (
+        <p className="text-muted">
+          Словарь пока пуст. Добавь своё слово или открой любой{" "}
+          <Link href="/texts" className="marker font-semibold text-ink">
+            текст
+          </Link>{" "}
+          и нажми на незнакомое.
+        </p>
+      )}
+
+      {groups.length > 0 && (
       <section className="flex flex-col gap-2">
         <h2 className="font-hand text-3xl leading-none text-accent">что учить</h2>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Что учить">
@@ -64,16 +85,21 @@ export function WordBook({ initialGroups }: { initialGroups: WordGroup[] }) {
             : `Корней: ${totalRoots}. Корень — часть слова без окончаний и суффиксов; от одного корня образуется много слов.`}
         </p>
       </section>
+      )}
 
       {groups.map((group) => (
         <section key={group.textId} className="flex flex-col gap-1">
           <h2 className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <Link
-              href={`/texts/${group.textId}`}
-              className="marker font-display text-xl font-semibold text-ink"
-            >
-              {group.title}
-            </Link>
+            {group.textId === OWN_WORDS ? (
+              <span className="font-display text-xl font-semibold text-ink">{group.title}</span>
+            ) : (
+              <Link
+                href={`/texts/${group.textId}`}
+                className="marker font-display text-xl font-semibold text-ink"
+              >
+                {group.title}
+              </Link>
+            )}
             <span className="font-hand text-xl leading-none text-muted">
               {mode === "words"
                 ? `слов: ${group.words.length}`
@@ -84,7 +110,7 @@ export function WordBook({ initialGroups }: { initialGroups: WordGroup[] }) {
             href={`/test?text=${group.textId}`}
             className="self-start text-sm font-semibold text-accent underline-offset-4 hover:underline"
           >
-            Учить слова из этого текста →
+            {group.textId === OWN_WORDS ? "Учить эти слова →" : "Учить слова из этого текста →"}
           </Link>
 
           {mode === "words" ? (

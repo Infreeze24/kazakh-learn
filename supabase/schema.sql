@@ -166,3 +166,9 @@ $$;
 revoke execute on function site_stats() from public, anon, authenticated;
 grant execute on function site_stats() to service_role;
 notify pgrst, 'reload schema';
+
+-- ───── Дополнение от 2026-12-17: свои слова без текста ─────
+-- Выполнить один раз. Повторный запуск безопасен.
+alter table words alter column text_id drop not null; -- пусто — слово добавлено вручную
+-- Одно и то же своё слово нельзя добавить дважды
+create unique index if not exists words_own_lemma_idx on words (user_id, lemma) where text_id is null;

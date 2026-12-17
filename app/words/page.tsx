@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { listWordGroups, type WordGroup } from "@/lib/words";
 import { WordBook } from "./word-book";
@@ -15,18 +14,6 @@ async function Words() {
       <p className="note border-warn-line bg-warn-bg text-warn-ink">
         Не получилось загрузить слова: база данных не подключена или не
         отвечает.
-      </p>
-    );
-  }
-
-  if (groups.length === 0) {
-    return (
-      <p className="text-muted">
-        Словарь пока пуст. Открой любой{" "}
-        <Link href="/texts" className="marker font-semibold text-ink">
-          текст
-        </Link>{" "}
-        и нажми на незнакомое слово.
       </p>
     );
   }

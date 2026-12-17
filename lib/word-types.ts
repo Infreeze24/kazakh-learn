@@ -27,3 +27,7 @@ export type SavedWord = Omit<WordInfo, "isKazakhWord"> & {
 };
 
 export type NewWord = Omit<SavedWord, "id" | "stage"> & { textId: string };
+
+/** Вместо id текста — у слов, которые человек добавил сам. В базе у них text_id пустой. */
+export const OWN_WORDS = "own";
+export const OWN_WORDS_TITLE = "Мои добавленные";
