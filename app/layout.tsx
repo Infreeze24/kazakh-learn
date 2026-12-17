@@ -66,7 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <InkSplash />
         <div className="page mx-auto flex min-h-screen w-full max-w-3xl flex-col px-3 pb-10 pt-6 sm:px-6">
           {/* Suspense: вкладкам нужен адрес страницы, он известен только при запросе */}
-          <Suspense fallback={<div className="h-[5.6rem]" />}>
+          <Suspense fallback={<div className="h-[6.25rem]" />}>
             <SiteNav />
           </Suspense>
           <div className="sheet tone flex flex-1 flex-col">

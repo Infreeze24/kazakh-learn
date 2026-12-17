@@ -13,11 +13,11 @@
 
 .santa-hat {
   position: absolute;
-  top: -0.3em;
-  left: -0.4em;
+  top: -0.36em;
+  left: 0.08em;
   display: none;
-  width: 0.95em;
-  rotate: -16deg;
+  width: 0.74em;
+  rotate: -9deg;
   pointer-events: none;
 }
 

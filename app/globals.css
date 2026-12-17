@@ -294,6 +294,17 @@ li:nth-child(even) > .card {
   rotate: 0.8deg;
 }
 
+/* На телефоне карточка узкая и высокая: тот же наклон кажется сильнее */
+@media (max-width: 639px) {
+  li:nth-child(odd) > .card {
+    rotate: -0.35deg;
+  }
+
+  li:nth-child(even) > .card {
+    rotate: 0.3deg;
+  }
+}
+
 /* Кусочек скотча сверху */
 .card::before {
   content: "";
@@ -449,17 +460,19 @@ a.card:active {
 /* Название сайта в шапке */
 .logo {
   position: relative;
+  isolation: isolate;
   color: var(--ink);
   font-family: var(--font-pacifico), "Segoe Print", cursive;
-  font-size: 1.9rem;
-  line-height: 1.2;
+  font-size: 2.6rem;
+  line-height: 1.1;
 }
 
 .logo-leaves {
   position: absolute;
-  top: 0.13em;
-  left: 0.7em;
-  width: 0.56em;
+  z-index: -1; /* ножка ростка уходит за букву ө */
+  top: 0.24em;
+  left: 0.68em;
+  width: 0.62em;
   transform-origin: 45% 100%;
   transition: rotate 0.45s var(--spring);
 }

@@ -72,10 +72,11 @@ export function SiteNav() {
             <rect x="3" y="33" width="47" height="11" rx="5.5" fill="#fff" stroke="#b9c6d2" strokeWidth="1.5" />
             <circle cx="54" cy="28" r="5.5" fill="#fff" stroke="#b9c6d2" strokeWidth="1.5" />
           </svg>
-          {/* Листья над ө — как на значке сайта */}
-          <svg className="logo-leaves" viewBox="16 6 36 17" aria-hidden="true">
-            <path d="M33 17.5C35.5 9.5 43 6.8 50.5 8.6C48.5 16.4 41 20.4 33 17.5Z" fill="#6dbb3c" />
-            <path d="M32 20C29.8 13.4 23.6 11.4 17 13C18.8 19.4 25.4 22.6 32 20Z" fill="#6dbb3c" />
+          {/* Росток над ө — как на значке сайта */}
+          <svg className="logo-leaves" viewBox="15 5 37 21" aria-hidden="true">
+            <path d="M32 26C31.7 22.6 31.8 19.8 32.6 16.8" fill="none" stroke="#6dbb3c" strokeWidth="3.2" />
+            <path d="M32.4 17.6C33.8 9.4 41.8 5.8 50.6 7.8C48.6 16.2 41 20.4 32.4 17.6Z" fill="#6dbb3c" />
+            <path d="M32.6 17.8C30.6 10.6 23.4 8.4 15.8 10.4C17.8 17.2 25 20.8 32.6 17.8Z" fill="#6dbb3c" />
           </svg>
           Сөзбақ
         </Link>
