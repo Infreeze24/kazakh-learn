@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Caveat, Inter, Lora } from "next/font/google";
+import { Caveat, Inter, Lora, Pacifico } from "next/font/google";
 import { Background } from "@/components/background";
 import { DailyPopup } from "@/components/daily-popup";
 import { Heartbeat } from "@/components/heartbeat";
@@ -13,7 +13,7 @@ import "./globals.css";
 import "./winter.css";
 import "./theme-real.css";
 
-// Все три шрифта с расширенной кириллицей: нужны буквы ә ғ қ ң ө ұ ү һ і.
+// Все шрифты с расширенной кириллицей: нужны буквы ә ғ қ ң ө ұ ү һ і.
 // Next.js требует писать настройки шрифта прямо здесь, без общей переменной.
 const inter = Inter({
   variable: "--font-inter", // основной текст
@@ -26,6 +26,12 @@ const lora = Lora({
 const caveat = Caveat({
   variable: "--font-caveat", // пометки «от руки»
   subsets: ["latin", "cyrillic", "cyrillic-ext"],
+});
+
+const pacifico = Pacifico({
+  variable: "--font-pacifico", // только название сайта в шапке
+  weight: "400",
+  subsets: ["cyrillic", "cyrillic-ext"],
 });
 
 export const metadata: Metadata = {
@@ -51,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-motion="on"
       data-winter="auto"
       suppressHydrationWarning
-      className={`${inter.variable} ${lora.variable} ${caveat.variable} h-full antialiased`}
+      className={`${inter.variable} ${lora.variable} ${caveat.variable} ${pacifico.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">
         <script dangerouslySetInnerHTML={{ __html: SETTINGS_INIT_SCRIPT }} />

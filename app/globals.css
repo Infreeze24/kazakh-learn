@@ -446,6 +446,28 @@ a.card:active {
   background: currentColor;
 }
 
+/* Название сайта в шапке */
+.logo {
+  position: relative;
+  color: var(--ink);
+  font-family: var(--font-pacifico), "Segoe Print", cursive;
+  font-size: 1.9rem;
+  line-height: 1.2;
+}
+
+.logo-leaves {
+  position: absolute;
+  top: 0.13em;
+  left: 0.7em;
+  width: 0.56em;
+  transform-origin: 45% 100%;
+  transition: rotate 0.45s var(--spring);
+}
+
+.logo:hover .logo-leaves {
+  rotate: 14deg;
+}
+
 /* Ссылка «аккаунт» в шапке: при наведении покачивается, снизу проводится черта */
 .account-link {
   display: inline-block;
