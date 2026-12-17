@@ -4,6 +4,7 @@ import { getRealEmail, hasOwner } from "@/lib/accounts";
 import { requireUser } from "@/lib/session";
 import { recoveryLeft } from "@/lib/two-step";
 import { DeleteForm, GeminiKeyForm, LogoutButton, OwnerForm, PasswordForm } from "./forms";
+import { PanelLink } from "./panel-link";
 import { SecondStep } from "./second-step";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -34,11 +35,7 @@ async function Account() {
         <LogoutButton />
       </div>
 
-      {user.isOwner && (
-        <Link href="/admin" className="self-start font-semibold text-accent">
-          <span className="marker">Пульт: кто на сайте и вся статистика →</span>
-        </Link>
-      )}
+      {user.isOwner && <PanelLink />}
 
       {!owned && (
         <Section title="это твой сайт?">

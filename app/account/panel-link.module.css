@@ -1,0 +1,169 @@
+/* Цвета свои, а не из темы: плита должна быть тёмной на любом оформлении */
+.panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 1.1rem;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1rem 1.6rem 1.1rem 1.1rem;
+  color: #f7e9dc;
+  background: #12080b;
+  border: 2px solid #050203;
+  border-radius: 6px;
+  box-shadow: 5px 5px 0 #a3151a;
+  rotate: -0.8deg;
+  transition:
+    transform 0.35s var(--spring),
+    rotate 0.35s var(--spring),
+    box-shadow 0.25s ease;
+}
+
+/* Красный отсвет от глаза */
+.panel::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(circle at 4.6rem 50%, #b3161bb3, #5c0c1266 6rem, transparent 14rem);
+  content: "";
+  animation: breathe 4s ease-in-out infinite;
+}
+
+.eye {
+  flex: none;
+  width: 7rem;
+  height: auto;
+}
+
+.lids {
+  transform-origin: 60px 39px;
+  animation: blink 6s infinite;
+}
+
+.gaze {
+  animation: look 9s ease-in-out infinite;
+}
+
+.pupil {
+  transform-origin: 60px 39px;
+  transition: transform 0.3s var(--glide);
+}
+
+.words {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.whisper {
+  color: #ff8a72;
+  font-family: var(--font-caveat), "Segoe Print", cursive;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.title {
+  font-family: var(--font-lora), Georgia, serif;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: text-shadow 0.3s ease;
+}
+
+.note {
+  color: #d3b8ae;
+  font-size: 0.875rem;
+}
+
+/* Навели — зверь заметил: зрачок сужается, слово загорается */
+.panel:hover,
+.panel:focus-visible {
+  rotate: 0deg;
+  transform: translate(-2px, -3px);
+  box-shadow: 8px 9px 0 #d11f22;
+}
+
+.panel:focus-visible {
+  outline-color: #d11f22;
+  outline-offset: 4px;
+}
+
+.panel:hover .pupil,
+.panel:focus-visible .pupil {
+  transform: scaleX(0.35);
+}
+
+.panel:hover .title,
+.panel:focus-visible .title {
+  text-shadow: 0 0 14px #ff3b2f;
+}
+
+.panel:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 #a3151a;
+  transition-duration: 0.08s;
+}
+
+@media (max-width: 480px) {
+  .panel {
+    gap: 0.8rem;
+    padding: 0.9rem 1rem 1rem 0.8rem;
+  }
+
+  .eye {
+    width: 5rem;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  97% {
+    transform: scaleY(0.06);
+  }
+}
+
+@keyframes look {
+  0%,
+  30%,
+  100% {
+    transform: translateX(0);
+  }
+
+  36%,
+  52% {
+    transform: translateX(-13px);
+  }
+
+  60%,
+  78% {
+    transform: translateX(14px);
+  }
+}
+
+/* Анимации выключены на сайте или в системе */
+:global([data-motion="off"]) .panel::before,
+:global([data-motion="off"]) .lids,
+:global([data-motion="off"]) .gaze {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel::before,
+  .lids,
+  .gaze {
+    animation: none;
+  }
+}
