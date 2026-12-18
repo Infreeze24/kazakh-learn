@@ -19,6 +19,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Всё, кроме служебных файлов Next.js, иконок и «будильника» для базы
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|robots.txt|sitemap.xml|api/keep-alive$).*)"],
+  // Всё, кроме служебных файлов Next.js, иконок, «будильника» для базы и файла,
+  // которым Яндекс Вебмастер проверяет, что сайт наш (public/yandex_….html)
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|robots.txt|sitemap.xml|yandex_75e2dc2fc871d154.html|api/keep-alive$).*)"],
 };

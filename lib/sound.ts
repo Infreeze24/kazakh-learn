@@ -1,7 +1,10 @@
 // Звуки интерфейса. Создаются программно через Web Audio API —
 // встроенный в браузер синтезатор, аудиофайлы не нужны.
 
+import { getSetting } from "./settings";
+
 let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 
 function audio(): AudioContext | null {
@@ -13,6 +16,18 @@ function audio(): AudioContext | null {
   } catch {
     return null;
   }
+}
+
+/** Общий регулятор громкости: все звуки сайта проходят через него. */
+function speaker(ac: AudioContext): GainNode {
+  if (!master) {
+    master = ac.createGain();
+    master.connect(ac.destination);
+  }
+  // Ухо слышит громкость не по прямой: в квадрате ползунок ощущается ровнее
+  const level = Number(getSetting("volume")) / 100;
+  master.gain.value = Number.isFinite(level) ? level * level : 1;
+  return master;
 }
 
 function noiseBuffer(ac: AudioContext): AudioBuffer {
@@ -42,7 +57,7 @@ export function playFlute(index: number): void {
   out.gain.linearRampToValueAtTime(0.16, now + 0.05);
   out.gain.setValueAtTime(0.16, now + length * 0.45);
   out.gain.exponentialRampToValueAtTime(0.0001, now + length);
-  out.connect(ac.destination);
+  out.connect(speaker(ac));
 
   // Основной тон и два тихих обертона дают «флейтовый» тембр
   const partials: [OscillatorType, number, number][] = [
@@ -83,7 +98,7 @@ export function playFlute(index: number): void {
   filter.Q.value = 1.2;
   breathGain.gain.setValueAtTime(0.05, now);
   breathGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
-  breath.connect(filter).connect(breathGain).connect(ac.destination);
+  breath.connect(filter).connect(breathGain).connect(speaker(ac));
   breath.start(now);
   breath.stop(now + 0.15);
 }
@@ -104,7 +119,7 @@ export function playClick(heavy = false): void {
   filter.Q.value = 2.5;
   gain.gain.setValueAtTime(0.22, now);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
-  click.connect(filter).connect(gain).connect(ac.destination);
+  click.connect(filter).connect(gain).connect(speaker(ac));
   click.start(now, Math.random() * 0.3);
   click.stop(now + 0.04);
 
@@ -115,7 +130,7 @@ export function playClick(heavy = false): void {
   thump.frequency.exponentialRampToValueAtTime(60, now + 0.05);
   thumpGain.gain.setValueAtTime(0.1, now);
   thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
-  thump.connect(thumpGain).connect(ac.destination);
+  thump.connect(thumpGain).connect(speaker(ac));
   thump.start(now);
   thump.stop(now + 0.07);
 }
@@ -129,7 +144,7 @@ function bell(ac: AudioContext, freq: number, at: number, level: number, length:
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(level * share, at + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + length / multiple);
-    osc.connect(gain).connect(ac.destination);
+    osc.connect(gain).connect(speaker(ac));
     osc.start(at);
     osc.stop(at + length);
   }
@@ -161,7 +176,7 @@ export function playWrong(): void {
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(0.2, at + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
-    osc.connect(gain).connect(ac.destination);
+    osc.connect(gain).connect(speaker(ac));
     osc.start(at);
     osc.stop(at + 0.32);
   });
@@ -174,4 +189,101 @@ export function playVictory(): void {
   [0, 2, 3, 5].forEach((note, i) =>
     bell(ac, SCALE[note], ac.currentTime + AFTER_CLICK + i * 0.13, 0.2, i === 3 ? 1.5 : 0.6),
   );
+}
+
+// ───── Ксилофон, ручка, пианино ─────
+
+/** Короткий тон с быстрой атакой и затуханием. */
+function strike(ac: AudioContext, type: OscillatorType, freq: number, level: number, length: number, at = ac.currentTime) {
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(level, at + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  osc.connect(gain).connect(speaker(ac));
+  osc.start(at);
+  osc.stop(at + length + 0.02);
+}
+
+const noteFreq = (index: number) => (index < 0 ? LOW_NOTE : SCALE[index % SCALE.length]);
+
+/** Ксилофон: деревянная пластинка — чистый тон, высокий призвук и стук палочки. */
+export function playXylophone(index: number): void {
+  const ac = audio();
+  if (!ac) return;
+  const freq = noteFreq(index);
+  strike(ac, "sine", freq, 0.35, 0.35);
+  strike(ac, "sine", freq * 3.93, 0.08, 0.08); // у пластинки обертон не кратный, отсюда «дерево»
+  const knock = ac.createBufferSource();
+  const filter = ac.createBiquadFilter();
+  const gain = ac.createGain();
+  knock.buffer = noiseBuffer(ac);
+  filter.type = "bandpass";
+  filter.frequency.value = freq * 2;
+  filter.Q.value = 3;
+  gain.gain.setValueAtTime(0.05, ac.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.02);
+  knock.connect(filter).connect(gain).connect(speaker(ac));
+  knock.start();
+  knock.stop(ac.currentTime + 0.03);
+}
+
+/** Ручка по бумаге: мягкий шорох росчерка. Чем дальше ссылка, тем выше росчерк. */
+export function playPen(index: number): void {
+  const ac = audio();
+  if (!ac) return;
+  const now = ac.currentTime;
+  const length = 0.16 + Math.random() * 0.05;
+  const scratch = ac.createBufferSource();
+  const band = ac.createBiquadFilter();
+  const soft = ac.createBiquadFilter();
+  const gain = ac.createGain();
+  scratch.buffer = noiseBuffer(ac);
+  // Шум в средних частотах, без резкого «пш»: верх срезаем
+  band.type = "bandpass";
+  band.Q.value = 0.9;
+  const from = 700 + (index < 0 ? 0 : (index % SCALE.length) * 90);
+  band.frequency.setValueAtTime(from, now);
+  band.frequency.exponentialRampToValueAtTime(from * 1.6, now + length);
+  soft.type = "lowpass";
+  soft.frequency.value = 2400;
+  // Плавно нарастает и плавно уходит — как нажим ручки
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.11, now + length * 0.35);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+  scratch.connect(band).connect(soft).connect(gain).connect(speaker(ac));
+  scratch.start(now, Math.random() * 0.3);
+  scratch.stop(now + length + 0.02);
+}
+
+/** Пианино: удар молоточка, звук сначала быстро, потом медленно затухает. */
+export function playPiano(index: number): void {
+  const ac = audio();
+  if (!ac) return;
+  const freq = noteFreq(index) / 2;
+  const now = ac.currentTime;
+  for (const [multiple, level] of [[1, 0.22], [2, 0.08], [3, 0.04]]) {
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = freq * multiple;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(level, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(level * 0.4, now + 0.15);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+    osc.connect(gain).connect(speaker(ac));
+    osc.start(now);
+    osc.stop(now + 1.25);
+  }
+}
+
+/** Звук нажатия по выбранной настройке. note — номер ноты, меньше 0 — обычная кнопка. */
+export function playTap(mode: string, note: number, heavy = false): void {
+  if (mode === "flute") playFlute(note);
+  if (mode === "xylophone") playXylophone(note);
+  if (mode === "piano") playPiano(note);
+  if (mode === "pen") playPen(note);
+  if (mode === "keys") playClick(heavy);
 }

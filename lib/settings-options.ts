@@ -5,9 +5,10 @@ export const OPTIONS = {
   theme: ["light", "dark", "steppe", "real"],
   tone: ["calm", "normal", "vivid"],
   bg: ["plain", "grid", "blobs", "aurora", "ulpa", "desk", "custom"],
-  sound: ["off", "flute", "keys"],
+  sound: ["off", "flute", "xylophone", "piano", "pen", "keys"],
   motion: ["on", "off"],
-  winter: ["auto", "on", "off"], // снег и шапка: по календарю / всегда / нет
+  winter: ["auto", "on", "off"],
+  volume: ["0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"], // громкость звуков, % // снег и шапка: по календарю / всегда / нет
 } as const;
 
 export type SettingKey = keyof typeof OPTIONS;
@@ -19,6 +20,7 @@ export const DEFAULTS: Record<SettingKey, string> = {
   sound: "flute",
   motion: "on",
   winter: "auto",
+  volume: "100",
 };
 
 // Скрипт для layout.tsx: выполняется до показа страницы и ставит сохранённые

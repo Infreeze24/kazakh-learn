@@ -44,7 +44,17 @@ export default function PrivacyPage() {
             тебя текстов, слов и ответов. Какие страницы ты открывал, не записывается.
           </li>
           <li>Метка вместо IP-адреса, чтобы никто не подбирал пароли.</li>
-          <li>Общий словарик: найденные слова с переводами, без пометки, кто их искал.</li>
+          <li>
+            Общий словарик: около 17 тысяч слов с переводами из{" "}
+            <a className="underline" href="https://ru.wiktionary.org/wiki/Категория:Казахский_язык" target="_blank" rel="noreferrer">
+              Викисловаря
+            </a>{" "}
+            (лицензия{" "}
+            <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/deed.ru" target="_blank" rel="noreferrer">
+              CC BY-SA
+            </a>
+            ) и найденные слова, без пометки, кто их искал.
+          </li>
         </ul>
         <p className="text-sm text-muted">
           Технически хозяин сайта может увидеть тексты и слова в базе, поэтому не вставляй сюда

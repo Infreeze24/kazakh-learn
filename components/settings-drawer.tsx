@@ -11,7 +11,7 @@ import {
 } from "@/lib/bg-store";
 import { setSetting, useSetting } from "@/lib/settings";
 import type { SettingKey } from "@/lib/settings-options";
-import { playClick, playFlute } from "@/lib/sound";
+import { playTap } from "@/lib/sound";
 
 const THEMES = [
   { id: "light", name: "Аспан", hint: "небо, светлая", colors: ["#fdfdfa", "#1c6f8c", "#ffe066"] },
@@ -44,6 +44,9 @@ const WINTER = [
 const SOUNDS = [
   { id: "off", name: "Нет" },
   { id: "flute", name: "Флейта" },
+  { id: "xylophone", name: "Ксилофон" },
+  { id: "piano", name: "Пианино" },
+  { id: "pen", name: "Ручка" },
   { id: "keys", name: "Клавиши" },
 ];
 
@@ -83,6 +86,33 @@ function Segmented({
           {o.name}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Ползунок громкости. Отпустил — звучит пример с новой громкостью. */
+function VolumeSlider() {
+  const volume = useSetting("volume");
+  const sound = useSetting("sound");
+  const preview = () => playTap(sound, 2);
+  return (
+    <div className="-mt-2 flex items-center gap-3 text-sm">
+      <span id="volume-label">Громкость</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={10}
+        value={volume}
+        disabled={sound === "off"}
+        aria-labelledby="volume-label"
+        aria-valuetext={`${volume}%`}
+        onChange={(e) => setSetting("volume", e.target.value)}
+        onPointerUp={preview}
+        onKeyUp={(e) => e.key.startsWith("Arrow") && preview()}
+        className="flex-1 accent-(--accent) disabled:opacity-40"
+      />
+      <span className="w-10 text-right text-muted tabular-nums">{volume}%</span>
     </div>
   );
 }
@@ -275,14 +305,17 @@ export function SettingsDrawer({
             options={SOUNDS}
             onPick={(id) => {
               // Сразу даём послушать, что выбрано
-              if (id === "flute") [0, 2, 4].forEach((n, i) => setTimeout(() => playFlute(n), i * 170));
-              if (id === "keys") [0, 90, 200].forEach((ms) => setTimeout(() => playClick(), ms));
+              const short = id === "keys" || id === "pen";
+              (short ? [-1, 1, 3] : [0, 2, 4]).forEach((n, i) => setTimeout(() => playTap(id, n), i * (short ? 110 : 170)));
             }}
           />
           <p className="text-xs text-muted">
-            Флейта: каждая вкладка и ссылка — своя нота по возрастанию.
+            Флейта, ксилофон и пианино: каждая вкладка и ссылка — своя нота по возрастанию. Клавиши щёлкают
+            и при наборе текста.
           </p>
         </Group>
+
+        <VolumeSlider />
 
         <label className="flex cursor-pointer items-center justify-between gap-3 border-t-2 border-dashed border-line pt-4 text-sm">
           Анимации

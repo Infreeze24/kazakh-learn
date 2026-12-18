@@ -51,12 +51,12 @@ async function fetchPages(lang: "ru" | "en", titles: string[]): Promise<Map<stri
 // ───── Разбор статей: они написаны вики-разметкой ─────
 
 /** Казахская часть статьи (на одной странице бывают десятки языков). */
-function ruSection(text: string): string {
+export function ruSection(text: string): string {
   const at = text.search(/\{\{-kk-\}\}/);
   return at < 0 ? "" : text.slice(at + 8).split(/^=\s*\{\{-/m)[0];
 }
 
-function enSection(text: string): string {
+export function enSection(text: string): string {
   const match = text.match(/^==\s*Kazakh\s*==/m);
   if (match?.index === undefined) return "";
   return text.slice(match.index + match[0].length).split(/^==[^=]/m)[0];
@@ -75,7 +75,7 @@ function plain(line: string): string {
 }
 
 /** Переводы: сначала по одному от каждого значения, потом остальные. */
-function ruTranslations(section: string): string[] {
+export function ruTranslations(section: string): string[] {
   const homonyms = section
     .split(/^====\s*Значение\s*====\s*$/m)
     .slice(1)
@@ -101,7 +101,7 @@ function ruTranslations(section: string): string[] {
   return [...new Set(ordered.filter((t): t is string => Boolean(t)))].slice(0, 4);
 }
 
-function ruExample(section: string): Pick<WordInfo, "example" | "exampleTranslation"> {
+export function ruExample(section: string): Pick<WordInfo, "example" | "exampleTranslation"> {
   const text = section.replace(/\{\{выдел\|([^{}]*)\}\}/g, "$1");
   for (const match of text.matchAll(/\{\{пример\|([^{}]*)\}\}/g)) {
     const parts = match[1].split(/\|(?![^[]*\]\])/);
@@ -118,7 +118,7 @@ function ruExample(section: string): Pick<WordInfo, "example" | "exampleTranslat
 const KAZAKH = /^[а-яёәғқңөұүһі]{2,}$/;
 
 /** Корень: в английской статье «сөз + -дік», в русской «корень1=сөз». */
-function findRoot(ru: string, en: string): string {
+export function findRoot(ru: string, en: string): string {
   const fromEn = en.match(
     /\{\{(?:\+?af|affix|\+?suf|suffix|surf|com|compound)\|kk\|([^|{}]+)/,
   )?.[1];

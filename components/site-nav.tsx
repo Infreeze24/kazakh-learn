@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { getSetting } from "@/lib/settings";
 import { GUEST_PAGES } from "@/lib/site";
-import { playClick, playFlute } from "@/lib/sound";
+import { playTap } from "@/lib/sound";
 import { SettingsDrawer } from "./settings-drawer";
 
 // Вкладки-закладки над листом. data-note — номер ноты флейты по возрастанию.
@@ -54,8 +54,7 @@ export function SiteNav() {
       if (now < 0 || !href) return; // дальше вкладок нет
       event.preventDefault();
       const sound = getSetting("sound");
-      if (sound === "flute") playFlute(next);
-      if (sound === "keys") playClick();
+      if (sound !== "off") playTap(sound, next);
       router.push(href);
     };
     document.addEventListener("keydown", onKey);
