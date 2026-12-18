@@ -1,6 +1,7 @@
 // Поиск слова: общий словарик → Викисловарь. Gemini — только по кнопке.
 // Только для сервера.
 import { lookupWord } from "./gemini";
+import { stems } from "./kazakh-stems";
 import { getSupabase } from "./supabase";
 import { searchWiktionary, type WikiOption } from "./wiktionary";
 import type { Lookup, WordInfo } from "./word-types";
@@ -22,6 +23,18 @@ async function writeEntry(form: string, entry: Entry): Promise<void> {
       ?.from("dictionary")
       .upsert({ form, ...entry, updated_at: new Date().toISOString() })) ?? {};
   if (error) console.error("dictionary write failed", error.code);
+}
+
+/**
+ * Есть ли такое слово в общем словарике — сама форма или её начальная форма без окончаний.
+ * null — база не ответила, тогда лучше пропустить слово, чем мешать игре.
+ */
+export async function isKnownWord(word: string): Promise<boolean | null> {
+  const forms = [...new Set([word, ...stems(word).map((s) => s.lemma)])];
+  const { data, error } =
+    (await getSupabase()?.from("dictionary").select("form").in("form", forms).limit(1)) ?? {};
+  if (error || !data) return null;
+  return data.length > 0;
 }
 
 /** Слово стоит в конце предложения — там в казахском обычно глагол. */

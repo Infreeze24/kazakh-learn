@@ -191,7 +191,7 @@ export function playVictory(): void {
   );
 }
 
-// ───── Ксилофон, ручка, пианино ─────
+// ───── Ксилофон, ручка, камешек ─────
 
 /** Короткий тон с быстрой атакой и затуханием. */
 function strike(ac: AudioContext, type: OscillatorType, freq: number, level: number, length: number, at = ac.currentTime) {
@@ -258,32 +258,43 @@ export function playPen(index: number): void {
   scratch.stop(now + length + 0.02);
 }
 
-/** Пианино: удар молоточка, звук сначала быстро, потом медленно затухает. */
-export function playPiano(index: number): void {
+/** Один удар камешка: короткий щелчок шума «звенит» на нескольких высоких частотах и сразу глохнет. */
+function knock(ac: AudioContext, pitch: number, at: number, level: number) {
+  const hit = ac.createBufferSource();
+  const hitGain = ac.createGain();
+  hit.buffer = noiseBuffer(ac);
+  hitGain.gain.setValueAtTime(level, at);
+  hitGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.012);
+  hit.connect(hitGain);
+  // Камень звучит не одной нотой, а несколькими «неровными» призвуками
+  for (const [multiple, share] of [[1, 1], [1.73, 0.6], [2.62, 0.35]]) {
+    const ring = ac.createBiquadFilter();
+    const gain = ac.createGain();
+    ring.type = "bandpass";
+    ring.frequency.value = pitch * multiple;
+    ring.Q.value = 18;
+    gain.gain.value = share * 4;
+    hitGain.connect(ring).connect(gain).connect(speaker(ac));
+  }
+  hit.start(at, Math.random() * 0.4);
+  hit.stop(at + 0.03);
+}
+
+/** Камешек: стук о камень и маленький отскок. Чем дальше ссылка, тем звонче. */
+export function playPebble(index: number): void {
   const ac = audio();
   if (!ac) return;
-  const freq = noteFreq(index) / 2;
+  const pitch = (index < 0 ? 1500 : 1700 + (index % SCALE.length) * 140) * (0.97 + Math.random() * 0.06);
   const now = ac.currentTime;
-  for (const [multiple, level] of [[1, 0.22], [2, 0.08], [3, 0.04]]) {
-    const osc = ac.createOscillator();
-    const gain = ac.createGain();
-    osc.type = "triangle";
-    osc.frequency.value = freq * multiple;
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(level, now + 0.004);
-    gain.gain.exponentialRampToValueAtTime(level * 0.4, now + 0.15);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
-    osc.connect(gain).connect(speaker(ac));
-    osc.start(now);
-    osc.stop(now + 1.25);
-  }
+  knock(ac, pitch, now, 0.5);
+  knock(ac, pitch * 1.04, now + 0.07 + Math.random() * 0.02, 0.18); // отскок
 }
 
 /** Звук нажатия по выбранной настройке. note — номер ноты, меньше 0 — обычная кнопка. */
 export function playTap(mode: string, note: number, heavy = false): void {
   if (mode === "flute") playFlute(note);
   if (mode === "xylophone") playXylophone(note);
-  if (mode === "piano") playPiano(note);
+  if (mode === "pebble") playPebble(note);
   if (mode === "pen") playPen(note);
   if (mode === "keys") playClick(heavy);
 }

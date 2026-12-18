@@ -5,7 +5,7 @@ export const OPTIONS = {
   theme: ["light", "dark", "steppe", "real"],
   tone: ["calm", "normal", "vivid"],
   bg: ["plain", "grid", "blobs", "aurora", "ulpa", "desk", "custom"],
-  sound: ["off", "flute", "xylophone", "piano", "pen", "keys"],
+  sound: ["off", "flute", "xylophone", "pebble", "pen", "keys"],
   motion: ["on", "off"],
   winter: ["auto", "on", "off"],
   volume: ["0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"], // громкость звуков, % // снег и шапка: по календарю / всегда / нет

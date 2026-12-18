@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { checkGuessAction } from "../actions";
 import { plural } from "@/lib/plural";
 import type { QuizEntry } from "@/lib/quiz";
 import { getSetting } from "@/lib/settings";
@@ -13,6 +14,9 @@ const MARK_NAMES: Record<Mark, string> = {
   near: "есть в слове, но не здесь",
   none: "нет в слове",
 };
+
+// Уже проверенные слова: второй раз сервер не спрашиваем
+const checked = new Map<string, boolean>();
 
 type Game = { queue: QuizEntry[]; guesses: string[]; typed: string; message: string };
 
@@ -29,8 +33,8 @@ export function Wordle({ words }: { words: QuizEntry[] }) {
     return (
       <div className="flex flex-col gap-5">
         <p className="text-ink">
-          Угадай казахское слово из своего словаря за {ATTEMPTS} попыток. После каждой попытки буквы
-          меняют цвет:
+          Угадай казахское слово из своего словаря за {ATTEMPTS} попыток. Вводи настоящие слова: случайный
+          набор букв не засчитается. После каждой попытки буквы меняют цвет:
         </p>
         <ul className="flex flex-col gap-2 text-ink">
           {(Object.keys(MARK_NAMES) as Mark[]).map((mark) => (
@@ -55,18 +59,21 @@ export function Wordle({ words }: { words: QuizEntry[] }) {
       </div>
     );
   }
-  return <Board key={game.queue[0].key} game={game} setGame={setGame} onNext={next} />;
+  return <Board key={game.queue[0].key} game={game} setGame={setGame} onNext={next} words={words} />;
 }
 
 function Board({
   game,
   setGame,
   onNext,
+  words,
 }: {
   game: Game;
   setGame: (game: Game) => void;
   onNext: () => void;
+  words: QuizEntry[];
 }) {
+  const [checking, setChecking] = useState(false);
   const { guesses, typed, message } = game;
   const entry = game.queue[0];
   const word = entry.key;
@@ -76,7 +83,7 @@ function Board({
   const photo = useResultPhoto(won, guesses, entry);
 
   function press(key: string) {
-    if (over) return;
+    if (over || checking) return;
     if (key === "Backspace") {
       setGame({ ...game, typed: typed.slice(0, -1), message: "" });
     } else if (key === "Enter") {
@@ -86,7 +93,7 @@ function Board({
     }
   }
 
-  function submit() {
+  async function submit() {
     const missing = word.length - typed.length;
     if (missing > 0) {
       setGame({
@@ -98,6 +105,21 @@ function Board({
     if (guesses.includes(typed)) {
       setGame({ ...game, message: "Это слово ты уже пробовал." });
       return;
+    }
+    // Слова из своего словаря знаем и так, остальные проверяем по общему словарику
+    if (!words.some((w) => w.key === typed)) {
+      let real = checked.get(typed);
+      if (real === undefined) {
+        setChecking(true);
+        setGame({ ...game, message: "Проверяю слово…" });
+        real = await checkGuessAction(typed).catch(() => true);
+        checked.set(typed, real);
+        setChecking(false);
+      }
+      if (!real) {
+        setGame({ ...game, message: "Такого слова не знаю. Попытка не потрачена." });
+        return;
+      }
     }
     setGame({ ...game, guesses: [...guesses, typed], typed: "", message: "" });
     if (getSetting("sound") === "off") return;
